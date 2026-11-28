@@ -1,5 +1,5 @@
 'use client'
-import React, { useContext, useEffect, useLayoutEffect, useRef, useMemo, useCallback, Suspense } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useSyncExternalStore, Suspense } from 'react';
 import { SceneViewProps } from './Props.js';
 import useNavigationEvent from './useNavigationEvent.js';
 import RefetchContext from './RefetchContext.js';
@@ -9,7 +9,10 @@ import ErrorBoundary from './ErrorBoundary.js';
 import TransitionContext from './TransitionContext.js';
 import NavigationContext from './NavigationContext.js';
 
-const SceneViewInner = ({children, onMount}) => {
+const SceneViewInner = ({children, onMount, shown}) => {
+    useLayoutEffect(() => {
+        shown.current = true;
+    }, [shown]);
     useEffect(() => {
         onMount();
     }, [onMount]);
@@ -22,8 +25,7 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
     const {state, oldState, stateNavigator: {stateContext, historyManager}} = navigationEvent;
     const {oldUrl, historyAction, history, crumbs} = stateContext;
     const {deserialize, trigger, getCache, setCache} = useContext(RefetchContext);
-    const suspended = useRef(null);
-    const errored = useRef(null);
+    const shown = useRef(false);
     const {fetchingFn: ancestorFetchingFn} = useContext(SceneViewContext);
     const ancestorFetching = ancestorFetchingFn(navigationEvent);
     const ancestorFetchingNext = ancestorFetchingFn(nextNavigationEvent);
@@ -37,6 +39,8 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
     const ignoreCache = cacheIgnorable === true || cacheIgnorable === sceneViewKey;
     if (!navigationEvent['rscCache']) navigationEvent['rscCache'] = {};
     const cachedSceneViews = navigationEvent['rscCache'];
+    const hydrating = useSyncExternalStore(useCallback(() => () => {}, []), () => false, () => true);
+    if (hydrating && !ignoreCache && !cachedSceneViews[sceneViewKey]) cachedSceneViews[sceneViewKey] = children;
     if (!navigationEvent['trackable']) navigationEvent['trackable'] = {};
     if (navigationEvent['uncommitted'] && getShow(state?.key)) navigationEvent['trackable'][sceneViewKey] = true;
     const renderedSceneView = useRef(null);
@@ -53,7 +57,7 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
         const cacheIgnorable = navigationEvent['ignoreCache'];
         const ignoreCache = cacheIgnorable === true || cacheIgnorable === sceneViewKey;
         if (!getShow(state?.key)) return false;
-        if (navigationEvent['rscCache']?.[sceneViewKey] || suspended.current || errored.current) return true;
+        if (navigationEvent['rscCache']?.[sceneViewKey] || (rendered && !shown.current)) return true;
         if (!ignoreCache && renderedSceneView.current && renderedUrl.current === crumblessUrl) return false;
         if (!ignoreCache && getCache(sceneViewKey, navigationEvent, cache)) return false;
         if ((!getShow(oldState?.key) && !cacheIgnorable) || ignoreCache) return true;
@@ -68,9 +72,8 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
     }), [sceneViewKey, keys, rendered, cache, getCache]);
     const fetching = fetchingFn(navigationEvent);
     const fetchingNext = fetchingFn(nextNavigationEvent);
-    const firstScene = !oldUrl && !ignoreCache;
-    if (!cachedSceneViews[sceneViewKey] && !firstScene && !ancestorFetching && fetching) {
-        cachedSceneViews[sceneViewKey] = deserialize(sceneViewKey);
+    if (!cachedSceneViews[sceneViewKey] && !ancestorFetching && fetching) {
+        cachedSceneViews[sceneViewKey] = deserialize(sceneViewKey, nextNavigationEvent);
     }
     if (!nextNavigationEvent['rscFetching']) nextNavigationEvent['rscFetching'] = {};
     if (!ancestorFetching && fetching) navigationEvent['rscFetching'][sceneViewKey] = true;
@@ -79,7 +82,7 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
     const sceneView = (() => {
         if (!getShow(state?.key)) return null;
         if (cachedSceneViews[sceneViewKey]) return cachedSceneViews[sceneViewKey];
-        if (firstScene || ancestorFetching) return children;
+        if (ancestorFetching) return children;
         return (!ignoreCache && getCache(sceneViewKey, navigationEvent, cache)) || renderedSceneView.current;
     })();
     const combinedFetchingFn = useCallback((navigationEvent) => (
@@ -89,11 +92,13 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
         ancestors: [sceneViewKey, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache
     }), [sceneViewKey, ancestors, combinedFetchingFn, keys, cache]);
     return (
-        <ErrorBoundary errorFallback={errorFallback} errorRef={errored}>
+        <ErrorBoundary errorFallback={errorFallback} onError={() => {
+            shown.current = false;
+        }}>
             {(() => {
                 const view = (
                     <SceneViewContext.Provider value={sceneViewContext}>
-                        <SceneViewInner onMount={() => {
+                        <SceneViewInner shown={shown} onMount={() => {
                             renderedSceneView.current = sceneView;
                             renderedUrl.current = stateContext.nextCrumb.crumblessUrl;
                             if (pending) return;
@@ -111,7 +116,7 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
                         }}>{sceneView}</SceneViewInner>
                     </SceneViewContext.Provider>
                 );
-                return fallback && sceneView && suspense ? <Suspense fallback={<div ref={suspended}>{fallback}</div>}>{view}</Suspense> : view;
+                return fallback !== undefined && sceneView && suspense ? <Suspense fallback={fallback}>{view}</Suspense> : view;
             })()}
         </ErrorBoundary>
     );

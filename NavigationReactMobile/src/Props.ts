@@ -66,10 +66,12 @@ interface SceneProps {
     url: string;
     id: string;
     rest: boolean;
+    unmounted?: boolean;
     className: string;
     style: any;
     wrap?: boolean;
     renderScene?: (state: State, data: any) => ReactNode;
+    primeRefetch?: () => any;
 }
 
 export { MotionProps, SharedElementProps, SharedItem, SharedElementNavigationMotionProps, SharedElementMotionProps, NavigationMotionProps, SceneProps }

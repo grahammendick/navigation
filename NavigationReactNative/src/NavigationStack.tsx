@@ -1,7 +1,7 @@
 import React, { ReactNode, ReactElement, useRef, useState, useContext, useEffect, useMemo, useLayoutEffect } from 'react';
 import { Platform, requireNativeComponent, StyleSheet } from 'react-native';
 import { StateNavigator, Crumb, State, StateContext } from 'navigation';
-import { NavigationContext } from 'navigation-react';
+import { NavigationContext, TransitionContext, SceneView, useRootViewRegistry } from 'navigation-react';
 import FragmentContext from './FragmentContext';
 import InsetsContext from './InsetsContext';
 import PopSync from './PopSync';
@@ -19,6 +19,8 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
     const fragmentTags = useMemo(() => fragmentTag ? [...ancestorFragmentTags, fragmentTag] : [], [ancestorFragmentTags, fragmentTag]);
     const insets = useRef({top: 0, bottom: 0});
     const navigationEvent = useContext(NavigationContext);
+    const navigationTransition = useContext(TransitionContext);
+    const registerRootView = useRootViewRegistry();
     const resetLinkStateContext = useRef(null);
     const committedStack = useRef<CommittedStack>({stateNavigator: null, keys: [], refresh: false, counter: 0});
     const [restNavigator, setRestNavigator] = useState<StateNavigator>(null);
@@ -42,10 +44,37 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
         const {stateNavigator} = navigationEvent;
         if (!firstLink || stateNavigator.stateContext.state) return null;
         const firstNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
+        firstNavigator.onBeforeNavigate = stateNavigator.onBeforeNavigate;
+        firstNavigator.offBeforeNavigate = stateNavigator.offBeforeNavigate;
+        firstNavigator.onNavigate = stateNavigator.onNavigate;
+        firstNavigator.offNavigate = stateNavigator.offNavigate;
         firstNavigator.navigateLink(firstLink);
         const {oldState, state, data, asyncData} = firstNavigator.stateContext;
-        return {oldState, state, data, asyncData, stateNavigator: firstNavigator};
+        return {oldState, state, data, asyncData, stateNavigator: firstNavigator, refetching: true, rscCache: navigationEvent['rscCache']} as any;
     }, [firstLink, navigationEvent]);
+    const getRootViews = (scene: ReactElement<any>) => {
+        const {stateKey, client} = scene.props;
+        if (client === false) return [{key: stateKey, active: stateKey}];
+        const rootViews: {key: string, active: string | string[]}[] = [];
+        const findRootViews = (elements) => {
+            for (const sceneView of React.Children.toArray(elements) as any) {
+                const {name, active, client, __scene, children} = sceneView.props || {};
+                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name || (typeof active === 'string' ? active : active[0]), active});
+                else if (children) findRootViews(children);
+            }
+        };
+        findRootViews(scene.props.children);
+        return rootViews;
+    };
+    const primeRootViews = (stateKey: string, rscFetching = {}) => {
+        for (const {key: sceneViewKey, active} of getRootViews(allScenes[stateKey])) {
+            if (typeof active === 'string' ? active === stateKey : active.indexOf(stateKey) !== -1)
+                rscFetching[sceneViewKey] ||= false;
+        }
+        return rscFetching;
+    };
+    if (firstNavigationEvent && !firstNavigationEvent.rscFetching) firstNavigationEvent.rscFetching = primeRootViews(firstNavigationEvent.state.key);
+    const firstNavigationTransition = useMemo(() => firstNavigationEvent && {navigationEvent: firstNavigationEvent, nextNavigationEvent: firstNavigationEvent}, [firstNavigationEvent]);
     useEffect(() => {
         prevScenes.current = allScenes;
         const {stateNavigator} = navigationEvent;
@@ -185,52 +214,65 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
             (prevKeys.length > keys.length && prevStateNavigator.stateContext.crumbs[keys.length - 1].state !== state))
             keys[keys.length - 1] = currentKeys[keys.length - 1];
         const refresh = prevKeys.length === keys.length && prevKeys[keys.length - 1] === keys[keys.length - 1];
+        const {oldState, oldUrl} = stateNavigator.stateContext;
+        const refreshNav = state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length;
+        if (!refreshNav && allScenes[state.key])
+            navigationEvent['rscFetching'] = primeRootViews(state.key, navigationEvent['rscFetching']);
         return {keys, refresh, counter: (counter + 1) % 1000};
     }, [stateNavigator]);
     const rest = restNavigator === stateNavigator || stateNavigator.stateContext.history || refresh;
     useLayoutEffect(() => {
         committedStack.current = {stateNavigator, keys, refresh, counter};
     });
+    useLayoutEffect(() => {
+        for (const key of Object.keys(allScenes)) {
+            for (const {key: sceneViewKey, active} of getRootViews(allScenes[key]))
+                registerRootView(sceneViewKey, active);
+        }
+    }, [registerRootView, allScenes]);
     const {crumbs, nextCrumb} = stateNavigator.stateContext;
     return (
         <FragmentContext.Provider value={fragmentTags}>
             <InsetsContext.Provider value={insets.current}>
                 <NavigationContext.Provider value={firstNavigationEvent || navigationEvent}>
-                    <NVNavigationStack
-                        ref={ref}
-                        keys={keys}
-                        fragmentTag={fragmentTag}
-                        ancestorFragmentTags={ancestorFragmentTags}
-                        mostRecentEventCount={mostRecentEventCount}
-                        customAnimation={customAnimation}
-                        style={styles.stack}
-                        {...getAnimation()}
-                        onWillNavigateBack={onWillNavigateBack}
-                        onNavigateToTop={onNavigateToTop}
-                        onApplyInsets={onApplyInsets}
-                        onRest={onRest}>
-                        <PopSync<{crumb: number, url: string}>
-                            data={crumbs.concat(nextCrumb || []).map(({url}, crumb) => ({crumb, url}))}
-                            getKey={({crumb}) => keys[crumb]}>
-                            {(scenes, popNative) => scenes.map(({key, data: {crumb, url}}) => (
-                                <Scene
-                                    key={key}
-                                    url={url}
-                                    crumb={crumb}
-                                    sceneKey={key}
-                                    rest={rest}
-                                    customAnimation={customAnimation}
-                                    unmountStyle={unmountStyle}
-                                    crumbStyle={crumbStyle}
-                                    hidesTabBar={hidesTabBar}
-                                    backgroundColor={backgroundColor}
-                                    landscape={landscape}
-                                    title={title}
-                                    popped={popNative}
-                                    renderScene={firstLink ? ({key}) => allScenes[key] : renderScene} />
-                            ))}
-                        </PopSync>
-                    </NVNavigationStack>
+                    <TransitionContext.Provider value={firstNavigationTransition || navigationTransition}>
+                        <NVNavigationStack
+                            ref={ref}
+                            keys={keys}
+                            fragmentTag={fragmentTag}
+                            ancestorFragmentTags={ancestorFragmentTags}
+                            mostRecentEventCount={mostRecentEventCount}
+                            customAnimation={customAnimation}
+                            style={styles.stack}
+                            {...getAnimation()}
+                            onWillNavigateBack={onWillNavigateBack}
+                            onNavigateToTop={onNavigateToTop}
+                            onApplyInsets={onApplyInsets}
+                            onRest={onRest}>
+                            <PopSync<{crumb: number, url: string, stateKey: string}>
+                                data={crumbs.concat(nextCrumb || []).map(({url, state: {key: stateKey}}, crumb) => ({crumb, url, stateKey}))}
+                                getKey={({crumb}) => keys[crumb]}>
+                                {(scenes, popNative) => scenes.map(({key, data: {crumb, url, stateKey}}) => (
+                                    <Scene
+                                        key={key}
+                                        url={url}
+                                        crumb={crumb}
+                                        sceneKey={key}
+                                        rest={rest}
+                                        customAnimation={customAnimation}
+                                        unmountStyle={unmountStyle}
+                                        crumbStyle={crumbStyle}
+                                        hidesTabBar={hidesTabBar}
+                                        backgroundColor={backgroundColor}
+                                        landscape={landscape}
+                                        title={title}
+                                        popped={popNative}
+                                        primeRefetch={() => primeRootViews(stateKey)}
+                                        renderScene={firstLink ? ({key}) => allScenes[key] : renderScene} />
+                                ))}
+                            </PopSync>
+                        </NVNavigationStack>
+                    </TransitionContext.Provider>
                 </NavigationContext.Provider>
             </InsetsContext.Provider>
         </FragmentContext.Provider>
@@ -239,7 +281,9 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
 
 const NVNavigationStack = global.nativeFabricUIManager ? require('./NavigationStackNativeComponent').default : requireNativeComponent('NVNavigationStack');
 
-NavigationStack.Scene = ({children}) => children;
+NavigationStack.Scene = ({stateKey, client, children, ...props}) => (
+    client === false ? <SceneView active={stateKey} name={stateKey} {...{client: false, ...props} as any} /> : children
+);
 
 const styles = StyleSheet.create({
     stack: {
