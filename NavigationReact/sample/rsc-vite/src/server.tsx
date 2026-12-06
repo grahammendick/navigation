@@ -1,13 +1,12 @@
 import { renderToReadableStream, createTemporaryReferenceSet, decodeReply, loadServerAction } from '@vitejs/plugin-rsc/rsc';
-import { StateNavigator } from 'navigation';
-import stateNavigator from './stateNavigator.ts';
+import createStateNavigator from './stateNavigator.ts';
 
 export default async function handler(request: Request): Promise<Response> {
   return request.method === 'GET' ? get(request) : post(request);
 }
 
 const get = async (request: Request) => {
-  const serverNavigator = new StateNavigator(stateNavigator);
+  const serverNavigator = createStateNavigator();
   const {pathname, search} = new URL(request.url);
   const url = `${pathname}${search}`;
   const App = (await import('./App.tsx')).default;
@@ -35,14 +34,14 @@ const post = async (request: Request) => {
     person: await import('./Person.tsx'),
     friends: await import('./Friends.tsx')
   };
-  const {url, oldUrl, sceneViewKeys, rootViews, actionId, args, prefetch} = await decodeBody(request);
-  const serverNavigator = new StateNavigator(stateNavigator);
+  const {url, oldUrl, sceneViewKeys, rootViews, action, actionId, args, prefetch} = await decodeBody(request);
+  const serverNavigator = createStateNavigator();
   if (oldUrl) serverNavigator.navigateLink(oldUrl);
   if (url) serverNavigator.navigateLink(url);
   const stateContext = serverNavigator.stateContext;
   let data = null; let invalidate = [] as (string | false | null)[] | true;
   if (request.headers.get('content-type') !== 'application/json') {
-    const action = await loadServerAction(actionId);
+    const serverAction = action || await loadServerAction(actionId);
     const scene = {
       stateNavigator: serverNavigator,
       invalidate: (scope?: boolean | string) => {
@@ -51,8 +50,10 @@ const post = async (request: Request) => {
         else invalidate.push(scope === undefined ? null : scope);
       }
     };
-    data = await action.apply(null, url ? [...args, scene] : args);
+    data = await serverAction.apply(null, url ? [...args, scene] : args);
   }
+  if (!url)
+    return new Response(renderToReadableStream({data}), {headers: {'Content-type': 'text/x-component'}});
   const {state} = serverNavigator.stateContext;
   const navigated = serverNavigator.stateContext !== stateContext;
   const {NavigationHandler, SceneView, createPrefetchStream} = await import('navigation-react');
@@ -68,7 +69,7 @@ const post = async (request: Request) => {
     );
     if (show) activeRoots.push(rootKey);
     return activeRoots;
-  }, [] as string[]) : ((!actionId || viewInvalidated) ? sceneViewKeys : []);
+  }, [] as string[]) : ((!action || viewInvalidated) ? sceneViewKeys : []);
   const stream = renderToReadableStream({
     data,
     invalidate,

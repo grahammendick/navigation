@@ -1,20 +1,21 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, Activity } from 'react';
 import { requireNativeComponent, StyleSheet } from 'react-native';
 import { StateNavigator, State } from 'navigation';
-import { NavigationContext, NavigationEvent } from 'navigation-react';
+import { NavigationContext, TransitionContext, RefetchContext, NavigationEvent } from 'navigation-react';
 import BackButton from './BackButton';
-import Freeze from './Freeze';
 import OverlapContext from './OverlapContext';
-type SceneProps = { crumb: number, url: string, sceneKey: string, rest: boolean, renderScene: (state: State, data: any) => ReactNode, customAnimation: boolean, crumbStyle: any, unmountStyle: any, hidesTabBar: any, backgroundColor: any, landscape: any, title: (state: State, data: any) => string, popped: (key: string) => void, navigationEvent: NavigationEvent };
-type SceneState = { navigationEvent: NavigationEvent };
+type SceneProps = { crumb: number, url: string, sceneKey: string, rest: boolean, renderScene: (state: State, data: any) => ReactNode, customAnimation: boolean, crumbStyle: any, unmountStyle: any, hidesTabBar: any, backgroundColor: any, landscape: any, title: (state: State, data: any) => string, popped: (key: string) => void, primeRefetch: () => any, navigationEvent: NavigationEvent, navigationTransition: {navigationEvent: NavigationEvent, nextNavigationEvent: NavigationEvent}, refetchControl: any };
+type SceneState = { navigationEvent: NavigationEvent, navigationTransition: {navigationEvent: NavigationEvent, nextNavigationEvent: NavigationEvent}, peekNavigationEvent: NavigationEvent, stale: boolean };
 
 class Scene extends React.Component<SceneProps, SceneState> {
-    private timer: any;
+    private offInvalidate: () => void;
     constructor(props) {
         super(props);
-        this.state = {navigationEvent: null};
+        this.state = {navigationEvent: null, navigationTransition: null, peekNavigationEvent: null, stale: false};
         this.handleBack = this.handleBack.bind(this);
         this.onBeforeNavigate = this.onBeforeNavigate.bind(this);
+        this.onNavigate = this.onNavigate.bind(this);
+        this.checkStale = this.checkStale.bind(this);
     }
     static defaultProps = {
         title: (state: State) => state.title,
@@ -23,38 +24,41 @@ class Scene extends React.Component<SceneProps, SceneState> {
     componentDidMount() {
         var {stateNavigator} = this.props.navigationEvent;
         stateNavigator.onBeforeNavigate(this.onBeforeNavigate);
-        this.backgroundPeekNavigate();
+        stateNavigator.onNavigate(this.onNavigate);
+        this.offInvalidate = this.props.refetchControl?.onInvalidate?.(this.checkStale);
+        var {crumb} = this.props;
+        var {crumbs} = stateNavigator.stateContext;
+        if (!this.state.navigationEvent) {
+            var fluentNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
+            fluentNavigator.navigateLink(crumbs[crumb].url);
+            var {oldState, state, data, asyncData} = fluentNavigator.stateContext;
+            var fluentNavigationEvent = {oldState, state, data, asyncData, stateNavigator: fluentNavigator, refetching: true, rscFetching: this.props.primeRefetch()} as any;
+            React.startTransition(() => {
+                this.setState({navigationEvent: fluentNavigationEvent, navigationTransition: {navigationEvent: fluentNavigationEvent, nextNavigationEvent: fluentNavigationEvent}});
+            });
+        }
     }
-    static getDerivedStateFromProps(props: SceneProps) {
-        var {url, navigationEvent} = props;
+    static getDerivedStateFromProps(props: SceneProps, {navigationEvent: stateNavigationEvent, stale}: SceneState) {
+        var {url, navigationEvent, navigationTransition} = props;
         var {url: currentUrl, state} = navigationEvent.stateNavigator.stateContext;
-        return (!state || url !== currentUrl) ? null : {navigationEvent};
+        if (!state || url !== currentUrl) return null;
+        if (stateNavigationEvent?.['refetching']) {
+            navigationEvent['ignoreCache'] = true;
+            navigationEvent['rscCache'] = stateNavigationEvent['rscCache'] ||= {};
+        }
+        if (stale && navigationEvent !== stateNavigationEvent) navigationEvent['ignoreCache'] = true;
+        return {navigationEvent, navigationTransition, stale: false};
     }
     shouldComponentUpdate({crumb, rest, navigationEvent: {stateNavigator}}: SceneProps, {navigationEvent}: SceneState) {
         var {crumbs} = stateNavigator.stateContext;
         var freezableOrCurrent = rest && (!!React.Suspense || crumbs.length === crumb);
-        return freezableOrCurrent || navigationEvent !== this.state.navigationEvent || (this.fluentPeekable() && !this.timer);
-    }
-    componentDidUpdate() {
-        this.backgroundPeekNavigate();
+        return freezableOrCurrent || navigationEvent !== this.state.navigationEvent;
     }
     componentWillUnmount() {
         var {stateNavigator} = this.props.navigationEvent;
         stateNavigator.offBeforeNavigate(this.onBeforeNavigate);
-        clearTimeout(this.timer);
-    }
-    fluentPeekable() {
-        var {navigationEvent, crumb} = this.props;
-        var {crumbs} = navigationEvent.stateNavigator.stateContext;
-        return !this.state.navigationEvent && crumb === crumbs.length -1;
-    }
-    backgroundPeekNavigate() {
-        if (this.fluentPeekable() && !this.timer) {
-            this.timer = setTimeout(() => {
-                if (this.fluentPeekable()) this.peekNavigate();
-                else this.timer = null;
-            }, 0);
-        }
+        stateNavigator.offNavigate(this.onNavigate);
+        this.offInvalidate?.();
     }
     handleBack() {
         var {navigationEvent} = this.state;
@@ -64,21 +68,35 @@ class Scene extends React.Component<SceneProps, SceneState> {
         }
         return false;
     }
-    onBeforeNavigate(_state, _data, url: string, history: boolean) {
-        var {crumb} = this.props;
-        if (url.split('crumb=').length - 1 === crumb && history)
-            this.peekNavigate();
+    onBeforeNavigate(state, _data, url: string) {
+        var {crumb, refetchControl} = this.props;
+        var {navigationEvent} = this.state;
+        if (url.split('crumb=').length - 1 === crumb) {
+            this.setState({peekNavigationEvent: this.props.navigationEvent});
+            if (navigationEvent && state === navigationEvent.state && refetchControl?.isStale?.(crumb, navigationEvent.state.key)) {
+                this.setState({stale: true});
+                var refetchNavigationEvent = {...navigationEvent, ignoreCache: true, refetching: true, rscCache: undefined, rscFetching: this.props.primeRefetch(), rscFetch: undefined, trackable: undefined};
+                React.startTransition(() => {
+                    this.setState({navigationEvent: refetchNavigationEvent, navigationTransition: {navigationEvent: refetchNavigationEvent, nextNavigationEvent: refetchNavigationEvent}});
+                });
+            }
+        }
         return true;
     }
-    peekNavigate() {
-        var {crumb, navigationEvent} = this.props;
-        var {crumbs} = navigationEvent.stateNavigator.stateContext;
-        var {stateNavigator} = navigationEvent;
-        var peekNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
-        peekNavigator.navigateLink(crumbs[crumb].url);
-        peekNavigator.stateContext['peek'] = navigationEvent;
-        var {oldState, state, data, asyncData} = peekNavigator.stateContext;
-        this.setState({navigationEvent: {oldState, state, data, asyncData, stateNavigator: peekNavigator}});
+    onNavigate(_oldState, _state, _data, _asyncData, stateContext) {
+        this.checkStale(stateContext);
+    }
+    checkStale(stateContext) {
+        var {crumb, refetchControl} = this.props;
+        var {navigationEvent} = this.state;
+        var {crumbs} = stateContext;
+        if (navigationEvent && crumb < crumbs.length && (crumb === crumbs.length - 1 || crumb === 0) && refetchControl?.isStale?.(crumb, navigationEvent.state.key)) {
+            this.setState({stale: true});
+            var refetchNavigationEvent = {...navigationEvent, ignoreCache: true, refetching: true, rscCache: undefined, rscFetching: this.props.primeRefetch(), rscFetch: undefined, trackable: undefined};
+            React.startTransition(() => {
+                this.setState({navigationEvent: refetchNavigationEvent, navigationTransition: {navigationEvent: refetchNavigationEvent, nextNavigationEvent: refetchNavigationEvent}});
+            });
+        }
     }
     getAnimation() {
         var {crumb, navigationEvent, customAnimation, unmountStyle, crumbStyle, hidesTabBar, backgroundColor, landscape} = this.props;
@@ -133,15 +151,14 @@ class Scene extends React.Component<SceneProps, SceneState> {
         return {enterAnim, exitAnim, enterTrans, exitTrans, hidesTabBar, backgroundColor, landscape};
     }
     render() {
-        var {navigationEvent} = this.state;
+        var {navigationEvent, navigationTransition} = this.state;
         var {crumb, title, sceneKey, rest, popped, navigationEvent: {stateNavigator}} = this.props;
         var freezable = rest && !!React.Suspense;
         var {crumbs} = stateNavigator.stateContext;
         var stateContext = navigationEvent?.stateNavigator?.stateContext;
         var {state, data} = stateContext || crumbs[crumb] || {};
         return !!state && (
-            <Freeze enabled={freezable && crumb < crumbs.length && navigationEvent
-                && (!stateContext['peek'] || stateContext['peek'] !== this.props.navigationEvent)}>
+            <Activity mode={freezable && crumb < crumbs.length && navigationEvent && this.state.peekNavigationEvent !== this.props.navigationEvent ? 'hidden' : 'visible'}>
                 <NVScene
                     ref={(ref: any) => {
                         const viewConfig = ref?.viewConfig || ref?._viewConfig || ref?.__viewConfig;
@@ -160,12 +177,14 @@ class Scene extends React.Component<SceneProps, SceneState> {
                     onPopped={() => popped(sceneKey)}>
                     <BackButton onPress={this.handleBack} />
                     <NavigationContext.Provider value={navigationEvent}>
-                        <OverlapContext.Provider value={0}>
-                            {navigationEvent && this.props.renderScene(state, data)}
-                        </OverlapContext.Provider>
+                        <TransitionContext.Provider value={navigationTransition}>
+                            <OverlapContext.Provider value={0}>
+                                {navigationEvent && this.props.renderScene(state, data)}
+                            </OverlapContext.Provider>
+                        </TransitionContext.Provider>
                     </NavigationContext.Provider>
                 </NVScene>
-            </Freeze>
+            </Activity>
         );
     }
 }
@@ -182,6 +201,14 @@ const styles = StyleSheet.create({
 
 export default props => (
     <NavigationContext.Consumer>
-        {(navigationEvent) => <Scene navigationEvent={navigationEvent} {...props} />}
+        {(navigationEvent) => (
+            <TransitionContext.Consumer>
+                {(navigationTransition) => (
+                    <RefetchContext.Consumer>
+                        {(refetchControl) => <Scene navigationEvent={navigationEvent} navigationTransition={navigationTransition} refetchControl={refetchControl} {...props} />}
+                    </RefetchContext.Consumer>
+                )}
+            </TransitionContext.Consumer>
+        )}
     </NavigationContext.Consumer>
 )
