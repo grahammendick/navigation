@@ -14,17 +14,17 @@ export default function App() {
       <NavigationStack>
         <Scene stateKey="people">
           <People>
-            <SceneView active="people" client={false} fallback={<Text>loading...</Text>}>
+            <SceneView name="people" client={false} fallback={<Text>loading...</Text>}>
               <List />
             </SceneView>
           </People>
         </Scene>
         <Scene stateKey="person">
           <Person>
-            <SceneView active="person" name="header" client={false} fallback={null}>
+            <SceneView name="header" client={false} fallback={null}>
               <Name />
             </SceneView>
-            <SceneView active="person" client={false} fallback={<Text>loading...</Text>}>
+            <SceneView name="person" client={false} fallback={<Text>loading...</Text>}>
               <Details />
             </SceneView>
           </Person>

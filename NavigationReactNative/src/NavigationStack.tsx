@@ -282,7 +282,7 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
 const NVNavigationStack = global.nativeFabricUIManager ? require('./NavigationStackNativeComponent').default : requireNativeComponent('NVNavigationStack');
 
 NavigationStack.Scene = ({stateKey, client, children, ...props}) => (
-    client === false ? <SceneView active={stateKey} name={stateKey} {...{client: false, ...props} as any} /> : children
+    client === false ? <SceneView active={stateKey} name={stateKey} {...{client: false, ...props} as any} /> : <SceneView active={stateKey}>{children}</SceneView>
 );
 
 const styles = StyleSheet.create({
