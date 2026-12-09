@@ -173,6 +173,6 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
     )
 }
 
-NavigationStack.Scene = ({children}) => children;
+NavigationStack.Scene = ({stateKey, children}) => <SceneView active={stateKey}>{children}</SceneView>;
 
 export default NavigationStack;
