@@ -89,8 +89,8 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
         ancestorFetchingFn(navigationEvent) || fetchingFn(navigationEvent)
     ), [ancestorFetchingFn, fetchingFn]);
     const sceneViewContext = useMemo(() => ({
-        ancestors: [sceneViewKey, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache
-    }), [sceneViewKey, ancestors, combinedFetchingFn, keys, cache]);
+        ancestors: [sceneViewKey, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache, active
+    }), [sceneViewKey, ancestors, combinedFetchingFn, keys, cache, active]);
     return (
         <ErrorBoundary errorFallback={errorFallback} onError={() => {
             shown.current = false;
@@ -123,10 +123,11 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
 };
 
 const SceneRSCView = (props: SceneViewProps & {active: string | string[]}) => {
-    const {active, name, cache} = props;
+    const {name, cache} = props;
     const rendered = useRef(false);
     const keys = useRef(null);
-    const {ancestors, cache: ancestorCache} = useContext(SceneViewContext);
+    const {ancestors, cache: ancestorCache, active: ancestorActive} = useContext(SceneViewContext);
+    const active = props.active ?? ancestorActive;
     const registerSceneView = useRootViewRegistry();
     const ancestorNavigationEvent = useNavigationEvent();
     const {navigationEvent, nextNavigationEvent} = useContext(TransitionContext);
@@ -155,7 +156,7 @@ const SceneRSCView = (props: SceneViewProps & {active: string | string[]}) => {
     })();
     return (
         <NavigationContext.Provider value={optimistic ? ancestorNavigationEvent : navigationEvent}>
-            <SceneView {...props} cache={cache || ancestorCache} keys={keys} ancestors={ancestors} rendered={rendered.current} pending={navigationEvent !== nextNavigationEvent} />
+            <SceneView {...props} active={active} cache={cache || ancestorCache} keys={keys} ancestors={ancestors} rendered={rendered.current} pending={navigationEvent !== nextNavigationEvent} />
         </NavigationContext.Provider>
     )
 }

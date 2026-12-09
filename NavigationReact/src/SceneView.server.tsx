@@ -13,9 +13,9 @@ const SceneView = ({active, client, fetching, __ancestors = [], children, ...pro
     const flattened = flattenedSceneViews && !client;
     const sceneViewKey = props.name || (typeof active === 'string' ? active : active[0]);
     const ancestors = [sceneViewKey, ...__ancestors];
-    const show = active != null && state && (
+    const show = active == null || (state && (
         typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
-    );
+    ));
     if (flattened && fetching) flattenedSceneViews.start();
     let pending = 0, resolve: (keys: {data: string[], state: boolean}) => void;
     const keys = {data: new Set<string>(), state: false};
