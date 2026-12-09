@@ -11,7 +11,7 @@ const People = async () => {
       <NavigationBar title="People" />
       <ScrollView contentInsetAdjustmentBehavior="automatic">
         <Filter />
-        <SceneView active="people" name="list">
+        <SceneView name="list">
           <List />
         </SceneView>
       </ScrollView>

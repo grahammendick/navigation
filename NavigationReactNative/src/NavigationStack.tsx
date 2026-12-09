@@ -58,8 +58,8 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
         const rootViews: {key: string, active: string | string[]}[] = [];
         const findRootViews = (elements) => {
             for (const sceneView of React.Children.toArray(elements) as any) {
-                const {name, active, client, __scene, children} = sceneView.props || {};
-                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name || (typeof active === 'string' ? active : active[0]), active});
+                const {name, client, __scene, children} = sceneView.props || {};
+                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name || stateKey, active: stateKey});
                 else if (children) findRootViews(children);
             }
         };
