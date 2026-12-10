@@ -6,7 +6,7 @@ const People = async () => {
   return (
     <>
       <Filter />
-      <SceneView active="people" name="list">
+      <SceneView name="list">
         <List />
       </SceneView>
     </>
