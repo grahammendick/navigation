@@ -28,14 +28,14 @@ const App = async ({url}: any) => {
           </SceneView>
           <SceneView active="people" client>
             <People>
-              <SceneView active="people" fallback={<h2>loading...</h2>}>
+              <SceneView name="people" fallback={<h2>loading...</h2>}>
                 <List />
               </SceneView>
             </People>
           </SceneView>
           <SceneView active="person" client>
             <Person>
-              <SceneView active="person" fallback={<h2>loading...</h2>}>
+              <SceneView name="person" fallback={<h2>loading...</h2>}>
                 <Details />
               </SceneView>
             </Person>

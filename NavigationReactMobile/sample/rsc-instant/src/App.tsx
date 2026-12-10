@@ -25,17 +25,17 @@ const App = async ({url}: any) => {
             style={{position: 'fixed', left: '0', right: '0', top: '0', bottom: '0', overflow: 'auto', backgroundColor: '#fff', padding: '8px'}}>
               <Scene stateKey="people" client>
                 <People>
-                  <SceneView active="people" fallback={<h2>loading...</h2>}>
+                  <SceneView name="people" fallback={<h2>loading...</h2>}>
                     <List />
                   </SceneView>
                 </People>
               </Scene>
               <Scene stateKey="person" client>
                 <Person>
-                  <SceneView active="person" name="header" fallback={<h1>Person</h1>}>
+                  <SceneView name="header" fallback={<h1>Person</h1>}>
                     <Name />
                   </SceneView>
-                  <SceneView active="person" fallback={<h2>loading...</h2>}>
+                  <SceneView name="person" fallback={<h2>loading...</h2>}>
                     <Details />
                   </SceneView>
                 </Person>

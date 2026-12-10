@@ -21,7 +21,7 @@ const Person = async () => {
           <div>{phone}</div>
         </div>
         <Gender>
-          <SceneView active="person" name="friends" fallback={null}>
+          <SceneView name="friends" fallback={null}>
             <Friends />
           </SceneView>
         </Gender>

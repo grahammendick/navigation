@@ -11,11 +11,11 @@ const SceneView = ({active, client, fetching, __ancestors = [], children, ...pro
     const {state} = useNavigationEvent();
     const {flattenedSceneViews} = getCache();
     const flattened = flattenedSceneViews && !client;
-    const sceneViewKey = props.name || (typeof active === 'string' ? active : active[0]);
+    const sceneViewKey = props.name || (typeof active === 'string' ? active : active?.[0]);
     const ancestors = [sceneViewKey, ...__ancestors];
-    const show = active != null && state && (
+    const show = active == null || (state && (
         typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
-    );
+    ));
     if (flattened && fetching) flattenedSceneViews.start();
     let pending = 0, resolve: (keys: {data: string[], state: boolean}) => void;
     const keys = {data: new Set<string>(), state: false};
@@ -27,30 +27,31 @@ const SceneView = ({active, client, fetching, __ancestors = [], children, ...pro
     const done = () => {
         if (--pending === 0) complete();
     };
-    const render = (node: any) => {
-        if (Array.isArray(node)) return node.map(render);
+    const render = (node: any, ancestorActive = active) => {
+        if (Array.isArray(node)) return node.map(child => render(child, ancestorActive));
         if (!isValidElement<any>(node)) {
             if (!node || typeof node !== 'object' || node['$$typeof'] !== undefined) return node;
             if ([Object.prototype, null].indexOf(Object.getPrototypeOf(node)) === -1) return node;
             const out: any = {};
-            for (const name in node) out[name] = render(node[name]);
+            for (const name in node) out[name] = render(node[name], ancestorActive);
             return out;
         }
         const {type, props, key} = node;
         if (type === SceneView) {
-            if (!flattened) return node;
-            if (props.client) return cloneElement(node, undefined, ...(props.children !== undefined ? [].concat(render(props.children)) : []));
+            const nodeActive = props.active ?? ancestorActive;
+            if (!flattened) return cloneElement(node, {active: nodeActive});
+            if (props.client) return cloneElement(node, {active: nodeActive}, ...(props.children !== undefined ? [].concat(render(props.children, nodeActive)) : []));
             flattenedSceneViews.start();
-            return cloneElement(node, {__ancestors: ancestors});
+            return cloneElement(node, {__ancestors: ancestors, active: nodeActive});
         }
         if (type?.['$$typeof'] === Symbol.for('react.memo') || type?.['$$typeof'] === Symbol.for('react.forward_ref'))
-            return render(createElement((type as any).type || (type as any).render, key != null ? {...props, key} : props));
+            return render(createElement((type as any).type || (type as any).render, key != null ? {...props, key} : props), ancestorActive);
         if (typeof type === 'function' && type['$$typeof'] !== Symbol.for('react.client.reference')) {
             pending++;
             const Wrapped = (props: any) => {
                 let out;
                 try {
-                    out = asyncNavigationStorage.run(keys, () => render((type as any)(props)));
+                    out = asyncNavigationStorage.run(keys, () => render((type as any)(props), ancestorActive));
                 } catch (e) {
                     if (e?.message?.indexOf('Suspense Exception') !== 0) done();
                     throw e;
@@ -59,7 +60,7 @@ const SceneView = ({active, client, fetching, __ancestors = [], children, ...pro
                     const promise = out;
                     return asyncNavigationStorage.run(keys, async () => {
                         try {
-                            return render(await promise);
+                            return render(await promise, ancestorActive);
                         } finally {
                             done();
                         }
@@ -71,9 +72,9 @@ const SceneView = ({active, client, fetching, __ancestors = [], children, ...pro
             return createElement(Wrapped, key != null ? {...props, key} : props);
         }
         const {children, ...rest} = props;
-        return cloneElement(node, render(rest), ...(children !== undefined ? [].concat(render(children)) : []));
+        return cloneElement(node, render(rest, ancestorActive), ...(children !== undefined ? [].concat(render(children, ancestorActive)) : []));
     };
-    const content = !client && show ? render(children) : null;
+    const content = client || show ? render(children) : null;
     const refetched = <Refetch keys={promise}>{content}</Refetch>;
     if (flattened && show) flattenedSceneViews.push({key: sceneViewKey, content: refetched, ancestors});
     if (pending === 0) complete();
@@ -84,6 +85,6 @@ const SceneView = ({active, client, fetching, __ancestors = [], children, ...pro
     if (fetching) return <Refetch keys={promise}>{content}</Refetch>;
     return !client
         ? <SceneRSCView active={active} {...{...props, __scene: true}}>{show ? <Refetch keys={promise}>{content}</Refetch> : null}</SceneRSCView>
-        : <SceneViewClient active={active} client {...props}>{children}</SceneViewClient>;
+        : <SceneViewClient active={active} client {...props}>{content}</SceneViewClient>;
 }
 export default SceneView;
