@@ -249,7 +249,7 @@ export interface SceneViewProps<NavigationInfo extends { [index: string]: any } 
     /**
      * A function or the State key(s) that activate the View
      */
-    active: (keyof NavigationInfo & string) | (keyof NavigationInfo & string)[] | ((stateContext: StateContext) => boolean);
+    active?: (keyof NavigationInfo & string) | (keyof NavigationInfo & string)[] | ((stateContext: StateContext) => boolean);
     /**
      * The name identifying the View when fetching RSC
      */
