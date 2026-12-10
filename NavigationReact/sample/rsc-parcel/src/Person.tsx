@@ -1,4 +1,4 @@
-'use server-entry'
+'use server'
 import { SceneView, NavigationBackLink, useNavigationEvent } from 'navigation-react';
 import { getPerson } from './data';
 import Gender from './Gender';

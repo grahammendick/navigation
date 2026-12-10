@@ -5,11 +5,6 @@ import { createTemporaryReferenceSet, decodeReply, loadServerAction } from 'reac
 import { NavigationHandler, SceneView, createPrefetchStream } from 'navigation-react';
 import createStateNavigator from './stateNavigator';
 import App from './App';
-import Person from './Person';
-import People from './People';
-import List from './List';
-import Friends from './Friends';
-import Header from './Header';
 
 const app = express();
 
@@ -37,20 +32,13 @@ app.get('*', async (req, res, next) => {
 
 app.post('*', async (req, res, next) => {
   try {
-    const sceneViews: any = {
-      header: Header,
-      people: People,
-      list: List,
-      person: Person,
-      friends: Friends,
-    };
-    const {url, oldUrl, sceneViewKeys, rootViews, action, actionId, args, prefetch} = await decodeBody(req);
+    const {url, oldUrl, sceneViews = {}, rootViews, action, actionId, args, prefetch} = await decodeBody(req);
     const serverNavigator = createStateNavigator();
     if (oldUrl) serverNavigator.navigateLink(oldUrl);
     if (url) serverNavigator.navigateLink(url);
     const stateContext = serverNavigator.stateContext;
     let data = null; let invalidate = [] as (string | false | null)[] | true;
-    if (req.headers['content-type'] !== 'application/json') {
+    if (action || actionId) {
       const serverAction = action || await loadServerAction(actionId);
       const scene = {
         stateNavigator: serverNavigator,
@@ -84,7 +72,7 @@ app.post('*', async (req, res, next) => {
         );
         if (show) activeRoots.push(rootKey);
         return activeRoots;
-      }, [] as string[]) : ((!action || viewInvalidated) ? sceneViewKeys : []);
+      }, [] as string[]) : ((!action || viewInvalidated) ? Object.keys(sceneViews) : []);
     const stream = renderRSC({
       data,
       invalidate,

@@ -19,7 +19,7 @@ const SceneViewInner = ({children, onMount, shown}) => {
     return children
 };
 
-const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorFallback, cache, keys, children}: SceneViewProps & {active: string | string[], ancestors: string[], pending: boolean, rendered: boolean, keys: any}) => {
+const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback, errorFallback, cache, keys, children}: SceneViewProps & {active: string | string[], ancestors: string[], pending: boolean, rendered: boolean, keys: any, __view?: any}) => {
     const navigationEvent = useNavigationEvent();
     const {nextNavigationEvent} = useContext(TransitionContext);
     const {state, oldState, stateNavigator: {stateContext, historyManager}} = navigationEvent;
@@ -73,7 +73,7 @@ const SceneView = ({active, name, ancestors, rendered, pending, fallback, errorF
     const fetching = fetchingFn(navigationEvent);
     const fetchingNext = fetchingFn(nextNavigationEvent);
     if (!cachedSceneViews[sceneViewKey] && !ancestorFetching && fetching) {
-        cachedSceneViews[sceneViewKey] = deserialize(sceneViewKey, nextNavigationEvent);
+        cachedSceneViews[sceneViewKey] = deserialize({key: sceneViewKey, view: __view}, nextNavigationEvent);
     }
     if (!nextNavigationEvent['rscFetching']) nextNavigationEvent['rscFetching'] = {};
     if (!ancestorFetching && fetching) navigationEvent['rscFetching'][sceneViewKey] = true;

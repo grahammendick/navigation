@@ -80,11 +80,11 @@ const SceneView = ({active, client, fetching, __ancestors = [], children, ...pro
     if (pending === 0) complete();
     if (flattened) {
         if (fetching) return null;
-        return <SceneRSCView active={active} {...{...props, __scene: true}}>{show ? refetched : null}</SceneRSCView>;
+        return <SceneRSCView active={active} {...{...props, __scene: true, __view: (children as any)?.type}}>{show ? refetched : null}</SceneRSCView>;
     }
     if (fetching) return <Refetch keys={promise}>{content}</Refetch>;
     return !client
-        ? <SceneRSCView active={active} {...{...props, __scene: true}}>{show ? <Refetch keys={promise}>{content}</Refetch> : null}</SceneRSCView>
+        ? <SceneRSCView active={active} {...{...props, __scene: true, __view: (children as any)?.type}}>{show ? <Refetch keys={promise}>{content}</Refetch> : null}</SceneRSCView>
         : <SceneViewClient active={active} client {...props}>{content}</SceneViewClient>;
 }
 export default SceneView;

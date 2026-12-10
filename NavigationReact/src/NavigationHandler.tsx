@@ -8,7 +8,7 @@ import SceneViewContext from './SceneViewContext.js';
 import BundlerContext from './BundlerContext.js';
 import LinkUtility from './LinkUtility.js';
 type Intercept = {resume?: () => void, commit?: () => void, signal?: AbortSignal, title?: string, controller?: NavigationPrecommitController, hasUAVisualTransition?: boolean, sceneViews?: any, scrollY?: number, cancelable?: boolean};
-type RSCFetch = {sceneViewKeys: string[], resolve: (sceneViewKeys: string[]) => void, sceneViews: Promise<any>, timeout?: ReturnType<typeof setTimeout>};
+type RSCFetch = {reqViews: Record<string, any>, resolve: (sceneViews: Record<string, any>) => void, resViews: Promise<any>, timeout?: ReturnType<typeof setTimeout>};
 type NavigationHandlerState = { ignoreCache?: boolean | string, rscCache?: any, rscFetching?: any, rscFetch?: RSCFetch, hasUAVisualTransition?: boolean, uncommitted?: boolean, trackable?: any, oldState: State, state: State, data: any, asyncData: any, stateNavigator: StateNavigator & { navigateLink: (...args: [...Parameters<StateNavigator['navigateLink']>, Intercept?]) => void } };
 
 const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNavigator, children: any}) => {
@@ -179,7 +179,8 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             return rscFetching;
         }, {});
     };
-    const fetchRSC = useCallback(async (sceneViewKeys: string[], action: (...args: any[]) => any = null, args: any[] = null, navigationEventData: NavigationHandlerState = nextNavigationEvent.data) => {
+    const fetchRSC = useCallback(async (sceneViews: Record<string, any>, action: (...args: any[]) => any = null, args: any[] = null, navigationEventData: NavigationHandlerState = nextNavigationEvent.data) => {
+        const sceneViewKeys = Object.keys(sceneViews);
         const current = navigationEventData === nextNavigationEvent.data;
         const currentStateContext = nextNavigationEvent.stateNavigator.stateContext;
         const {stateContext: nextStateContext, historyManager} = navigationEventData.stateNavigator
@@ -187,8 +188,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         const crumbCache = cache.current[nextStateContext.crumbs.length];
         if (!current && crumbCache?.stateKey === navigationEventData.state.key) crumbCache.stale = false;
         const res = await fetchServer(historyManager.getHref(nextCrumb.crumblessUrl), {
-            body: {url, oldUrl, sceneViewKeys, rootViews: rootViews.current, action, args},
-            headers: !action ? {'Content-Type': 'application/json'} : undefined,
+            body: {url, oldUrl, sceneViews, rootViews: rootViews.current, action, args},
             signal: current ? nextNavigationEvent.intercept?.signal : undefined
         });
         if (!current) return res.sceneViews;
@@ -247,8 +247,8 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             return () => invalidateListeners.current.delete(listener);
         },
         isStale: (crumb: number, stateKey: string) => !!cache.current[crumb]?.stale && cache.current[crumb].stateKey === stateKey,
-        deserialize: async (sceneViewKey: string, navigationEventData: NavigationHandlerState, action: (...args: any[]) => any = null, args: any[] = null) => {
-            if (action) return fetchRSC([sceneViewKey], action, args);
+        deserialize: async ({key: sceneViewKey, view}: {key: string, view?: any}, navigationEventData: NavigationHandlerState, action: (...args: any[]) => any = null, args: any[] = null) => {
+            if (action) return fetchRSC({[sceneViewKey]: view}, action, args);
             const {state, data, stateNavigator: {stateContext: {oldUrl}}} = navigationEventData;
             const prefetch = prefetches.current[oldUrl?.split('crumb=').length - 1]?.prefetches.find(({stateKey, navigationData, ready}) => (
                 ready && stateKey === state.key
@@ -258,17 +258,17 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             if (prefetch) {
                 const sceneView = await prefetch.getItem(sceneViewKey);
                 if (sceneView) return sceneView;
-                return (await fetchRSC([sceneViewKey], null, null, navigationEventData))[sceneViewKey];
+                return (await fetchRSC({[sceneViewKey]: view}, null, null, navigationEventData))[sceneViewKey];
             }
             if (!navigationEventData.rscFetch) {
-                let resolve: (sceneViewKeys: string[]) => void;
-                const promise = new Promise<string[]>(res => resolve = res);
-                navigationEventData.rscFetch = {sceneViewKeys: [], resolve, sceneViews: promise.then(sceneViewKeys => fetchRSC(sceneViewKeys, null, null, navigationEventData))};
+                let resolve: (sceneViews: Record<string, any>) => void;
+                const promise = new Promise<Record<string, any>>(res => resolve = res);
+                navigationEventData.rscFetch = {reqViews: {}, resolve, resViews: promise.then(sceneViews => fetchRSC(sceneViews, null, null, navigationEventData))};
             }
             const {rscFetch} = navigationEventData;
-            rscFetch.sceneViewKeys.push(sceneViewKey);
-            const sceneViews = await rscFetch.sceneViews;
-            return sceneViews[sceneViewKey];
+            rscFetch.reqViews[sceneViewKey] = view;
+            const resViews = await rscFetch.resViews;
+            return resViews[sceneViewKey];
         },
         getCache: (sceneViewKey: string, navigationEvent: any, cacheable: boolean) => {
             const {state, oldState, stateNavigator: {stateContext: {oldUrl, crumbs}}} = nextNavigationEvent.data;
@@ -345,7 +345,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
                 const {rscFetch} = navigationEventData;
                 if (!rscFetch) return;
                 const send = () => {
-                    rscFetch.resolve(rscFetch.sceneViewKeys);
+                    rscFetch.resolve(rscFetch.reqViews);
                     navigationEventData.rscFetch = undefined;
                 };
                 clearTimeout(rscFetch.timeout);
