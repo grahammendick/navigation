@@ -11,7 +11,7 @@ const SceneView = ({active, client, fetching, __ancestors = [], children, ...pro
     const {state} = useNavigationEvent();
     const {flattenedSceneViews} = getCache();
     const flattened = flattenedSceneViews && !client;
-    const sceneViewKey = props.name || (typeof active === 'string' ? active : active[0]);
+    const sceneViewKey = props.name || (typeof active === 'string' ? active : active?.[0]);
     const ancestors = [sceneViewKey, ...__ancestors];
     const show = active == null || (state && (
         typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
