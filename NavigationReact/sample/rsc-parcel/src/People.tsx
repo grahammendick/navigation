@@ -1,17 +1,8 @@
 'use server'
-import { SceneView } from 'navigation-react';
-import Filter from './Filter';
-import List from './List';
+import Search from './Search';
 
 const People = async () => {
-  return (
-    <>
-      <Filter />
-      <SceneView name="list">
-        <List />
-      </SceneView>
-    </>
-  );
+  return <Search />;
 }
 
 export default People;
