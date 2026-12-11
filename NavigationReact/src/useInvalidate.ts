@@ -5,8 +5,8 @@ import useNavigationEvent from './useNavigationEvent.js';
 
 const useInvalidate = () => {
     const {invalidator} = useContext(RefetchContext);
-    const {ancestors: [sceneViewKey]} = useContext(SceneViewContext);
+    const {ancestors: [sceneView]} = useContext(SceneViewContext);
     const navigationEvent = useNavigationEvent();
-    return useCallback((scope?: boolean | string) => invalidator(scope, sceneViewKey, navigationEvent), [invalidator, sceneViewKey, navigationEvent]);
+    return useCallback((scope?: boolean | string) => invalidator(scope, sceneView, navigationEvent), [invalidator, sceneView, navigationEvent]);
 }
 export default useInvalidate;

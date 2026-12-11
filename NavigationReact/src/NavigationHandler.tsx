@@ -221,8 +221,8 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         return !action ? !res.url ? res.sceneViews : new Promise(() => {}) : res.data;
     }, [stateNavigator, nextNavigationEvent, fetchServer]);
     const refetchControl = useMemo(() => ({
-        invalidator: (scope: boolean | string, sceneViewKey: string, navigationEventData: NavigationHandlerState) => {
-            const invalidated = (scope === false && sceneViewKey) || true;
+        invalidator: (scope: boolean | string, sceneView: {key: string, view?: any}, navigationEventData: NavigationHandlerState) => {
+            const invalidated = (scope === false && sceneView?.key) || true;
             if (typeof scope === 'string') {
                 filterPrefetches(prefetch => prefetch.stateKey !== scope);
                 markStale(scope, navigationEvent.data);

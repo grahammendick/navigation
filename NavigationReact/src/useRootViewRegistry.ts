@@ -6,7 +6,7 @@ const noop = () => {};
 
 const useRootViewRegistry = () => {
     const {registerSceneView} = useContext(RefetchContext);
-    const {ancestors: [sceneViewKey]} = useContext(SceneViewContext);
-    return sceneViewKey == null ? registerSceneView : noop;
+    const {ancestors: [sceneView]} = useContext(SceneViewContext);
+    return sceneView == null ? registerSceneView : noop;
 }
 export default useRootViewRegistry;
