@@ -5,7 +5,7 @@ import Gender from './Gender';
 import Friends from './Friends';
 import Edit from './Edit';
 
-const Details = async () => {
+const Profile = async () => {
   const {data: {id}} = useNavigationEvent();
   const {name, dateOfBirth, email, phone} = await getPerson(id);
   return (
@@ -31,4 +31,4 @@ const Details = async () => {
   )
 }
 
-export default Details;
+export default Profile;

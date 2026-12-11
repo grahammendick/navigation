@@ -1,8 +1,8 @@
 'use server'
-import Details from './Details';
+import Profile from './Profile';
 
 const Person = async () => {
-  return <Details />;
+  return <Profile />;
 }
 
 export default Person;
