@@ -122,8 +122,8 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
     );
 };
 
-const SceneRSCView = (props: SceneViewProps & {active: string | string[]}) => {
-    const {name, cache} = props;
+const SceneRSCView = (props: SceneViewProps & {active: string | string[], __view?: any}) => {
+    const {name, cache, __view} = props;
     const rendered = useRef(false);
     const keys = useRef(null);
     const {ancestors, cache: ancestorCache, active: ancestorActive} = useContext(SceneViewContext);
@@ -133,8 +133,8 @@ const SceneRSCView = (props: SceneViewProps & {active: string | string[]}) => {
     const {navigationEvent, nextNavigationEvent} = useContext(TransitionContext);
     const sceneViewKey = name || (typeof active === 'string' ? active : active[0]);
     useLayoutEffect(() => {
-        registerSceneView(sceneViewKey, active);
-    }, [registerSceneView, sceneViewKey, active]);
+        registerSceneView({key: sceneViewKey, view: __view}, active);
+    }, [registerSceneView, sceneViewKey, __view, active]);
     useEffect(() => {
         rendered.current = true;
     }, []);    

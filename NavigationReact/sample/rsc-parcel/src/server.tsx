@@ -66,7 +66,7 @@ app.post('*', async (req, res, next) => {
     const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
     const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
     const activeViews = (navigated || sceneInvalidated || prefetch) ? Object.keys(rootViews).reduce((activeRoots, rootKey) => {
-        const active = rootViews[rootKey];
+        const {active} = rootViews[rootKey];
         const show =  active != null && (
             typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
         );
@@ -79,7 +79,7 @@ app.post('*', async (req, res, next) => {
       url: navigated ? serverNavigator.stateContext.url : null,
       historyAction: navigated ? serverNavigator.stateContext.historyAction : null,
       sceneViews: activeViews.reduce((SceneViews: any, activeKey: string) => {
-        const Content = sceneViews[activeKey];
+        const Content = sceneViews[activeKey] ?? rootViews[activeKey].view;
         SceneViews[activeKey] = (
           <NavigationHandler stateNavigator={serverNavigator} flattenedSceneViews={flattenedSceneViews}>
             <SceneView fetching active={[state.key]} name={activeKey}><Content /></SceneView>

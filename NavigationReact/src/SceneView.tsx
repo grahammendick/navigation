@@ -30,7 +30,7 @@ const SceneView = ({errorFallback, client, children, ...props}: SceneViewProps) 
                 if (__scene || (sceneView.type === SceneView && client === false)) {
                     const viewActive = childActive ?? active;
                     const sceneViewKey = name || (typeof viewActive === 'string' ? viewActive : viewActive[0]);
-                    registerSceneView(sceneViewKey, viewActive);
+                    registerSceneView({key: sceneViewKey}, viewActive);
                 } else if (children) registerSceneViews(children);
             }
         }

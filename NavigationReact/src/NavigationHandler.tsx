@@ -122,7 +122,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
                 return rscFetching;
             }
             return Object.keys(rootViews.current).reduce((rscFetching, rootKey) => {
-                const active = rootViews.current[rootKey];
+                const {active} = rootViews.current[rootKey];
                 if (getShow(active, state.key) && !getShow(active, oldState?.key)) rscFetching[rootKey] = false;
                 return rscFetching;
             }, {});
@@ -175,7 +175,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         if (typeof sceneViewKey === 'string') return {[sceneViewKey]: false};
         const {key} = navigationEvent.data.state;
         return Object.keys(rootViews.current).reduce((rscFetching, rootKey) => {
-            if (getShow(rootViews.current[rootKey], key)) rscFetching[rootKey] = false;
+            if (getShow(rootViews.current[rootKey].active, key)) rscFetching[rootKey] = false;
             return rscFetching;
         }, {});
     };
@@ -239,8 +239,8 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
                 setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined, trackable: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
         },
-        registerSceneView: (sceneViewKey: string, active: string | string[]) => {
-            rootViews.current[sceneViewKey] = active;
+        registerSceneView: ({key, view}: {key: string, view?: any}, active: string | string[]) => {
+            rootViews.current[key] = {active, view};
         },
         onInvalidate: (listener: (stateContext: StateContext) => void) => {
             invalidateListeners.current.add(listener);
@@ -310,8 +310,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             try {
                 const crumblessUrl = stateNavigator.fluent().navigate(stateKey, navigationData).url;
                 const {flattenedSceneViews} = await fetchServer(stateNavigator.historyManager.getHref(crumblessUrl), {
-                    body: {url: crumblessUrl, sceneViewKeys: [], rootViews: rootViews.current, prefetch: true},
-                    headers: {'Content-Type': 'application/json'}
+                    body: {url: crumblessUrl, rootViews: rootViews.current, prefetch: true}
                 });
                 if (!flattenedSceneViews) {
                     filterPrefetches(item => item !== prefetch);
