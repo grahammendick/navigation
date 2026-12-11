@@ -89,8 +89,8 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
         ancestorFetchingFn(navigationEvent) || fetchingFn(navigationEvent)
     ), [ancestorFetchingFn, fetchingFn]);
     const sceneViewContext = useMemo(() => ({
-        ancestors: [sceneViewKey, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache, active
-    }), [sceneViewKey, ancestors, combinedFetchingFn, keys, cache, active]);
+        ancestors: [sceneViewKey, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache, active, view: __view
+    }), [sceneViewKey, ancestors, combinedFetchingFn, keys, cache, active, __view]);
     return (
         <ErrorBoundary errorFallback={errorFallback} onError={() => {
             shown.current = false;
