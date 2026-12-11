@@ -1,3 +1,4 @@
+'use server'
 import * as React from 'react';
 import { NavigationLink, RefreshLink, useNavigationEvent } from 'navigation-react';
 import { searchPeople } from './data.js';

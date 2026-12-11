@@ -1,3 +1,4 @@
+'use server'
 import * as React from 'react';
 import { RefreshLink, useNavigationEvent } from 'navigation-react';
 import { getFriends } from './data.js';
