@@ -33,9 +33,9 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
     findScenes();
     const prevScenes = useRef({});
     const allScenes = {...prevScenes.current, ...scenes};
-    const getRootViews = ({props: {stateKey, client, children}}) => {
-        if (!client) return [{key: stateKey, active: stateKey}];
-        const rootViews: {key: string, active: string | string[]}[] = [];
+    const getRootViews = ({props: {stateKey, client, __view, children}}) => {
+        if (!client) return [{key: stateKey, view: __view, active: stateKey}];
+        const rootViews: {key: string, view?: any, active: string | string[]}[] = [];
         const findRootViews = (elements) => {
             for(const sceneView of React.Children.toArray(elements) as any) {
                 const {name, client, __scene, children} = sceneView.props || {};
@@ -149,8 +149,8 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
     }, [pause]);
     useLayoutEffect(() => {
         for(const key of Object.keys(allScenes) as any) {
-            for(const {key: sceneViewKey, active} of getRootViews(allScenes[key]))
-                registerRootView(sceneViewKey, active);
+            for(const {key: sceneViewKey, view, active} of getRootViews(allScenes[key]))
+                registerRootView({key: sceneViewKey, view}, active);
         }
     }, [registerRootView, allScenes]);
     const sceneData = getScenes();
