@@ -38,8 +38,8 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
         const rootViews: {key: string, view?: any, active: string | string[]}[] = [];
         const findRootViews = (elements) => {
             for(const sceneView of React.Children.toArray(elements) as any) {
-                const {name, client, __scene, children} = sceneView.props || {};
-                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name || stateKey, active: stateKey});
+                const {name, client, __scene, __view, children} = sceneView.props || {};
+                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name, view: __view, active: stateKey});
                 else if (children) findRootViews(children);
             }
         }

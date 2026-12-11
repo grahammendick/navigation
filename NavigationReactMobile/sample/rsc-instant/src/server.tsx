@@ -5,10 +5,6 @@ import { createTemporaryReferenceSet, decodeReply, loadServerAction } from 'reac
 import { NavigationHandler, SceneView, createPrefetchStream } from 'navigation-react';
 import createStateNavigator from './stateNavigator';
 import App from './App';
-import List from './List';
-import Details from './Details';
-import Name from './Name';
-import Friends from './Friends';
 
 const app = express();
 
@@ -40,19 +36,13 @@ app.get('*', async (req, res, next) => {
 
 app.post('*', async (req, res, next) => {
   try {
-    const sceneViews: any = {
-      header: Name,
-      people: List,
-      person: Details,
-      friends: Friends,
-    };
-    const {url, oldUrl, sceneViewKeys, rootViews, action, actionId, args, prefetch} = await decodeBody(req);
+    const {url, oldUrl, sceneViews = {}, rootViews, action, actionId, args, prefetch} = await decodeBody(req);
     const serverNavigator = createStateNavigator();
     if (oldUrl) serverNavigator.navigateLink(oldUrl);
     if (url) serverNavigator.navigateLink(url);
     const stateContext = serverNavigator.stateContext;
     let data = null; let invalidate = [] as (string | false | null)[] | true;
-    if (req.headers['content-type'] !== 'application/json') {
+    if (action || actionId) {
       const serverAction = action || await loadServerAction(actionId);
       const scene = {
         stateNavigator: serverNavigator,
@@ -80,20 +70,20 @@ app.post('*', async (req, res, next) => {
     const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
     const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
     const activeViews = (navigated || sceneInvalidated || prefetch) ? Object.keys(rootViews).reduce((activeRoots, rootKey) => {
-        const active = rootViews[rootKey];
+        const {active} = rootViews[rootKey];
         const show =  active != null && (
             typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
         );
         if (show) activeRoots.push(rootKey);
         return activeRoots;
-      }, [] as string[]) : ((!action || viewInvalidated) ? sceneViewKeys : []);
+      }, [] as string[]) : ((!action || viewInvalidated) ? Object.keys(sceneViews) : []);
     const stream = renderRSC({
       data,
       invalidate,
       url: navigated ? serverNavigator.stateContext.url : null,
       historyAction: navigated ? serverNavigator.stateContext.historyAction : null,
       sceneViews: activeViews.reduce((SceneViews: any, activeKey: string) => {
-        const Content = sceneViews[activeKey];
+        const Content = sceneViews[activeKey] ?? rootViews[activeKey].view;
         SceneViews[activeKey] = (
           <NavigationHandler stateNavigator={serverNavigator} flattenedSceneViews={flattenedSceneViews}>
             <SceneView fetching active={[state.key]} name={activeKey}><Content /></SceneView>
