@@ -101,7 +101,7 @@ export function usePrefetch<NavigationInfo extends { [index: string]: any } = an
 /**
  * The hook for registering top-level RSC Views
  */
-export function useRootViewRegistry() : (sceneViewKey: string, active: string | string[]) => void;
+export function useRootViewRegistry() : (sceneView: {key: string, view?: any}, active: string | string[]) => void;
 
 /**
  * The hook for navigating or invalidating inside a server function
