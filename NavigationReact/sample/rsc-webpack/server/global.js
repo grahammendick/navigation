@@ -117,6 +117,12 @@ async function renderApp(req, res, next) {
   if (req.accepts('text/html')) {
     try {
       const rscResponse = await promiseForData;
+      if (rscResponse.statusCode !== 200) {
+        res.status(rscResponse.statusCode);
+        if (rscResponse.headers.location) res.set('Location', rscResponse.headers.location);
+        res.end();
+        return;
+      }
 
       let virtualFs;
       let buildPath;
