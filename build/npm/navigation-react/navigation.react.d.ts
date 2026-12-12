@@ -67,7 +67,7 @@ export function createFetchRSC(bundler: {
     /**
      * Part of RSC bundler api
      */
-    encodeReply: (v: any, options?: unknown) => Promise<string | FormData>;
+    encodeReply: (v: any, options?: any) => Promise<string | FormData>;
 }): (url: string, options: { body: any, headers?: Record<string, string>, signal?: AbortSignal }) => Promise<any>;
 
 /**
