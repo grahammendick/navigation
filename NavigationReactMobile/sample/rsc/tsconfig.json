@@ -1,12 +1,17 @@
 {
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "strict": true,
-    "jsx": "react-jsx",
-    "allowSyntheticDefaultImports": true,
-    "moduleResolution": "bundler",
-    "module": "esnext",
-    "isolatedModules": true,
-    "esModuleInterop": true,
-    "target": "es2022"
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "moduleResolution": "Bundler",
+    "module": "ESNext",
+    "target": "ESNext",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "@vitejs/plugin-rsc/types"],
+    "jsx": "react-jsx"
   }
 }
