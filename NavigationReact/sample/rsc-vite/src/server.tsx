@@ -14,6 +14,9 @@ const get = async (request: Request) => {
   } catch(e) {
     return new Response('Not Found', {status: 404});
   }
+  const {state, data} = serverNavigator.stateContext;
+  if (state.key === 'person' && data.id === 1) serverNavigator.refresh({...data, id: 2});
+  if (serverNavigator.stateContext.oldUrl) return Response.redirect(new URL(serverNavigator.stateContext.url, request.url), 302);
   const App = (await import('./App.tsx')).default;
   const rscStream = renderToReadableStream(await serverNavigator.render(<App url={serverNavigator.stateContext.url} />));
   const ssrEntryModule = await import.meta.viteRsc.loadModule<typeof import('./server.ssr.tsx')>('ssr', 'index');
