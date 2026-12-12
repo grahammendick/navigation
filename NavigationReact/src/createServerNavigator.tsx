@@ -18,7 +18,7 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
         }
         const { url, sceneViews = {}, rootViews, action, actionId, args, prefetch } = body;
         let data = null; let invalidate = [] as (string | false | null)[] | true;
-        if (action || actionId) {
+        if (serverNavigator.stateContext === stateContext && (action || actionId)) {
             const serverAction = action || await loadServerAction(actionId);
             const scene = {
                 stateNavigator: serverNavigator,

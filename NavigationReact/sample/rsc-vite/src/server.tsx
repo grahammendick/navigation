@@ -30,6 +30,7 @@ const post = async (request: Request) => {
   const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body, loadServerAction});
   const {state, data} = serverNavigator.stateContext;
   if (state?.key === 'person' && data.id === 1) serverNavigator.refresh({...data, id: 2});
+  if (body.args?.[0]?.get?.('name') === 'blocked') serverNavigator.navigate('people');
   return new Response(renderToReadableStream(await serverNavigator.render()), {headers: {'Content-type': 'text/x-component'}});
 }
 
