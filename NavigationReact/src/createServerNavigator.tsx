@@ -2,7 +2,6 @@ import React from 'react';
 import { StateNavigator } from 'navigation';
 import NavigationHandler from './NavigationHandler.server.js';
 import ServerSceneView from './SceneView.server.js';
-import createPrefetchStream from './createPrefetchStream.js';
 
 const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { stateNavigator: StateNavigator, body: any, loadServerAction?: (id: string) => Promise<any> }) => {
     const serverNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
@@ -35,7 +34,32 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
         const { state } = serverNavigator.stateContext;
         const navigated = serverNavigator.stateContext !== stateContext;
         if (prefetch && navigated) return { flattenedSceneViews: null };
-        const flattenedSceneViews = prefetch ? createPrefetchStream() : null;
+        const queue: {key: string, content: any}[] = [];
+        let open = 0, wake: () => void = null;
+        const notify = () => {
+            wake?.();
+            wake = null;
+        };
+        const flattenedSceneViews = prefetch ? {
+            push(sceneView: {key: string, content: any}) {
+                queue.push(sceneView);
+                notify();
+            },
+            start() {
+                open++;
+            },
+            finish() {
+                open--;
+                notify();
+            },
+            async *[Symbol.asyncIterator]() {
+                while (true) {
+                    while (queue.length) yield queue.shift();
+                    if (open === 0) return;
+                    await new Promise<void>(resolve => wake = resolve);
+                }
+            }
+        } : null;
         const SceneView = ServerSceneView as any;
         const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
         const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
