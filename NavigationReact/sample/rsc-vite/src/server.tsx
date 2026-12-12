@@ -22,17 +22,13 @@ const get = async (request: Request) => {
 }
 
 const post = async (request: Request) => {
-  const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body: await decodeBody(request), loadServerAction});
+  const contentType = request.headers.get('content-type');
+  const body = contentType === 'application/json' ? await request.json() : await decodeReply(
+    contentType?.startsWith('multipart/form-data') ? await request.formData() : await request.text(),
+    {temporaryReferences: createTemporaryReferenceSet()}
+  );
+  const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body, loadServerAction});
   return new Response(renderToReadableStream(await serverNavigator.render()), {headers: {'Content-type': 'text/x-component'}});
-}
-
-const decodeBody = async (req: Request) => {
-  if (req.headers.get('content-type') !== 'application/json') {
-    const temporaryReferences = createTemporaryReferenceSet();
-    const body = !req.headers.get('content-type')?.startsWith('multipart/form-data') ? await req.text() : await req.formData();
-    return decodeReply(body, {temporaryReferences});
-  }
-  return req.json();
 }
 
 if (import.meta.hot) {
