@@ -12,7 +12,6 @@ export default defineConfig({
         ssr: './src/server.ssr.tsx',
         rsc: './src/server.tsx',
       },
-      ignoredPackageWarnings: ['navigation-react'],
     }),
   ],
   optimizeDeps: {

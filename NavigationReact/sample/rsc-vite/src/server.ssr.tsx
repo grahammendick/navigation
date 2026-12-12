@@ -1,5 +1,5 @@
 import { use, type ReactNode } from 'react';
-import { createFromReadableStream } from '@vitejs/plugin-rsc/ssr';
+import { createFromReadableStream, getClientEntryUrl } from '@vitejs/plugin-rsc/ssr';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { injectRSCPayload } from 'rsc-html-stream/server';
 
@@ -11,8 +11,7 @@ export async function renderHTML(
     payload ??= createFromReadableStream<ReactNode>(rscStream1);
     return use(payload);
   }
-  const bootstrapScriptContent =
-    await import.meta.viteRsc.loadBootstrapScriptContent('index');
+  const bootstrapScriptContent = `import(${JSON.stringify(getClientEntryUrl())})`;
   const htmlStream = await renderToReadableStream(<SsrRoot />, {
     bootstrapScriptContent,
   });
