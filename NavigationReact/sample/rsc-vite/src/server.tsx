@@ -10,8 +10,6 @@ const get = async (request: Request) => {
   const {pathname, search} = new URL(request.url);
   const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body: {url: `${pathname}${search}`}});
   if (!serverNavigator.stateContext.url) return new Response('Not Found', {status: 404});
-  const {state, data} = serverNavigator.stateContext;
-  if (state.key === 'person' && data.id === 1) serverNavigator.refresh({...data, id: 2});
   if (serverNavigator.stateContext.oldUrl) return Response.redirect(new URL(serverNavigator.stateContext.url, request.url), 302);
   const App = (await import('./App.tsx')).default;
   const rscStream = renderToReadableStream(await serverNavigator.render(<App url={serverNavigator.stateContext.url} />));
@@ -27,9 +25,6 @@ const post = async (request: Request) => {
     {temporaryReferences: createTemporaryReferenceSet()}
   );
   const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body, loadServerAction});
-  const {state, data} = serverNavigator.stateContext;
-  if (state?.key === 'person' && data.id === 1) serverNavigator.refresh({...data, id: 2});
-  if (body.args?.[0]?.get?.('name') === 'blocked') serverNavigator.navigate('people');
   return new Response(renderToReadableStream(await serverNavigator.render()), {headers: {'Content-type': 'text/x-component'}});
 }
 
