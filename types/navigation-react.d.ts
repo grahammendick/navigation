@@ -117,10 +117,6 @@ export interface NavigationHandlerProps {
      */
     stateNavigator: StateNavigator;
     /**
-     * The stream of RSC Views for a prefetch request
-     */
-    flattenedSceneViews?: AsyncIterable<any> | null;
-    /**
      * The rendered content
      */
     children: ReactNode;
