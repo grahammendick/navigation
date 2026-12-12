@@ -29,9 +29,11 @@ const bundler = {
   },
 };
 
-ReactDOM.hydrateRoot(document, (
-  <BundlerContext.Provider value={bundler}>
-    {initialPayload}
-  </BundlerContext.Provider>
-));
+React.startTransition(() => {
+  ReactDOM.hydrateRoot(document, (
+    <BundlerContext.Provider value={bundler}>
+      {initialPayload}
+    </BundlerContext.Provider>
+  ));
+});
 
