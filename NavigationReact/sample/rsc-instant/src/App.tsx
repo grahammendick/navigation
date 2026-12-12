@@ -1,5 +1,3 @@
-'use server-entry';
-import './client';
 import { SceneView } from 'navigation-react';
 import Shell from './Shell';
 import People from './People';
