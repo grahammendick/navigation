@@ -27,20 +27,13 @@ const get = async (request: Request) => {
 }
 
 const post = async (request: Request) => {
-  const sceneViews: any = {
-    header: await import('./Header.tsx'),
-    people: await import('./People.tsx'),
-    list: await import('./List.tsx'),
-    person: await import('./Person.tsx'),
-    friends: await import('./Friends.tsx')
-  };
-  const {url, oldUrl, sceneViewKeys, rootViews, action, actionId, args, prefetch} = await decodeBody(request);
+  const {url, oldUrl, sceneViews = {}, rootViews, action, actionId, args, prefetch} = await decodeBody(request);
   const serverNavigator = createStateNavigator();
   if (oldUrl) serverNavigator.navigateLink(oldUrl);
   if (url) serverNavigator.navigateLink(url);
   const stateContext = serverNavigator.stateContext;
   let data = null; let invalidate = [] as (string | false | null)[] | true;
-  if (request.headers.get('content-type') !== 'application/json') {
+  if (action || actionId) {
     const serverAction = action || await loadServerAction(actionId);
     const scene = {
       stateNavigator: serverNavigator,
@@ -63,20 +56,20 @@ const post = async (request: Request) => {
   const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
   const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
   const activeViews = (navigated || sceneInvalidated || prefetch) ? Object.keys(rootViews).reduce((activeRoots, rootKey) => {
-    const active = rootViews[rootKey];
+    const {active} = rootViews[rootKey];
     const show =  active != null && (
         typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
     );
     if (show) activeRoots.push(rootKey);
     return activeRoots;
-  }, [] as string[]) : ((!action || viewInvalidated) ? sceneViewKeys : []);
+  }, [] as string[]) : ((!action || viewInvalidated) ? Object.keys(sceneViews) : []);
   const stream = renderToReadableStream({
     data,
     invalidate,
     url: navigated ? serverNavigator.stateContext.url : null,
     historyAction: navigated ? serverNavigator.stateContext.historyAction : null,
     sceneViews: activeViews.reduce((SceneViews: any, activeKey: string) => {
-      const Content = sceneViews[activeKey].default;
+      const Content = sceneViews[activeKey] ?? rootViews[activeKey].view;
       SceneViews[activeKey] = (
         <NavigationHandler stateNavigator={serverNavigator} flattenedSceneViews={flattenedSceneViews}>
           <SceneView fetching active={[state.key]} name={activeKey}><Content /></SceneView>

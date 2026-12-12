@@ -1,3 +1,4 @@
+'use server'
 import * as React from 'react';
 import { SceneView } from 'navigation-react';
 import Filter from './Filter.js';

@@ -26,17 +26,16 @@ const SceneView = ({errorFallback, client, children, ...props}: SceneViewProps) 
     useLayoutEffect(() => {
         const registerSceneViews = (elements = children) => {
             for(const sceneView of React.Children.toArray(elements) as any) {
-                const {name, active: childActive, client, __scene, children} = sceneView.props || {};
+                const {name, active: childActive, client, __scene, __view, children} = sceneView.props || {};
                 if (__scene || (sceneView.type === SceneView && client === false)) {
                     const viewActive = childActive ?? active;
-                    const sceneViewKey = name || (typeof viewActive === 'string' ? viewActive : viewActive[0]);
-                    registerSceneView(sceneViewKey, viewActive);
+                    registerSceneView({key: name, view: __view ?? children?.type}, viewActive);
                 } else if (children) registerSceneViews(children);
             }
         }
         if (client) registerSceneViews();
     }, [registerSceneView, client, children, active]);
-    if (client === false) return <SceneRSCView {...{...props, active, errorFallback} as any} />;
+    if (client === false) return <SceneRSCView {...{...props, active, errorFallback, __view: children?.['type']} as any} />;
     return (
         <ErrorBoundary errorFallback={errorFallback}>
             <SceneViewContext.Provider value={sceneViewContext}>

@@ -4,9 +4,9 @@ import SceneViewContext from './SceneViewContext.js';
 
 const useSceneView = (fn: (...args: any) => any) => {
     const {deserialize} = useContext(RefetchContext);
-    const {ancestors: [sceneViewKey]} = useContext(SceneViewContext);
+    const {ancestors: [sceneView]} = useContext(SceneViewContext);
     return useCallback((...args: any[]) => (
-        deserialize(sceneViewKey, null, fn as any, args)
-    ), [fn, sceneViewKey, deserialize]);
+        deserialize(sceneView, null, fn as any, args)
+    ), [fn, sceneView, deserialize]);
 }
 export default useSceneView;

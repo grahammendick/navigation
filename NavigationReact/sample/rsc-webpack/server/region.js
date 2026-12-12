@@ -78,20 +78,13 @@ app.get('*', async function (req, res, next) {
 
 app.post('*', async function (req, res, next) {
   try {
-    const sceneViews = {
-      header: await import('../src/Header.js'),
-      people: await import('../src/People.js'),
-      list: await import('../src/List.js'),
-      person: await import('../src/Person.js'),
-      friends: await import('../src/Friends.js')
-    };
-    const {url, oldUrl, sceneViewKeys, rootViews, action, actionId, args, prefetch} = await decodeBody(req);
+    const {url, oldUrl, sceneViews = {}, rootViews, action, actionId, args, prefetch} = await decodeBody(req);
     const serverNavigator = stateNavigator.default();
     if (oldUrl) serverNavigator.navigateLink(oldUrl);
     if (url) serverNavigator.navigateLink(url);
     const stateContext = serverNavigator.stateContext;
     let data = null; let invalidate = [];
-    if (req.headers['content-type'] !== 'application/json') {
+    if (action || actionId) {
       const serverAction = action || await (async () => {
         const [filepath, name] = actionId.split('#');
         return (await import(filepath))[name];
@@ -125,20 +118,20 @@ app.post('*', async function (req, res, next) {
     const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
     const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
     const activeViews = (navigated || sceneInvalidated || prefetch) ? Object.keys(rootViews).reduce((activeRoots, rootKey) => {
-        const active = rootViews[rootKey];
+        const {active} = rootViews[rootKey];
         const show =  active != null && (
             typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
         );
         if (show) activeRoots.push(rootKey);
         return activeRoots;
-      }, []) : ((!action || viewInvalidated) ? sceneViewKeys : []);
+      }, []) : ((!action || viewInvalidated) ? Object.keys(sceneViews) : []);
     const {pipe} = renderToPipeableStream({
       data,
       invalidate,
       url: navigated ? serverNavigator.stateContext.url : null,
       historyAction: navigated ? serverNavigator.stateContext.historyAction : null,
       sceneViews: activeViews.reduce((SceneViews, activeKey) => {
-        const Content = sceneViews[activeKey].default;
+        const Content = sceneViews[activeKey] ?? rootViews[activeKey].view;
         SceneViews[activeKey] = (
           renderSceneView(NavigationHandler, React.createElement(SceneView, {fetching: true, active: [state.key], name: activeKey}, React.createElement(Content)), serverNavigator, flattenedSceneViews)
         );

@@ -1,3 +1,4 @@
+'use server';
 import { Text, View } from 'react-native';
 import { useNavigationEvent } from 'navigation-react';
 import { getFriends } from './data';

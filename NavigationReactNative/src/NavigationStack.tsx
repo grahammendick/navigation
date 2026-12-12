@@ -53,13 +53,13 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
         return {oldState, state, data, asyncData, stateNavigator: firstNavigator, refetching: true, rscCache: navigationEvent['rscCache']} as any;
     }, [firstLink, navigationEvent]);
     const getRootViews = (scene: ReactElement<any>) => {
-        const {stateKey, client} = scene.props;
-        if (client === false) return [{key: stateKey, active: stateKey}];
-        const rootViews: {key: string, active: string | string[]}[] = [];
+        const {stateKey, client, children} = scene.props;
+        if (client === false) return [{key: stateKey, view: children?.type, active: stateKey}];
+        const rootViews: {key: string, view?: any, active: string | string[]}[] = [];
         const findRootViews = (elements) => {
             for (const sceneView of React.Children.toArray(elements) as any) {
                 const {name, client, __scene, children} = sceneView.props || {};
-                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name || stateKey, active: stateKey});
+                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name, view: children?.type, active: stateKey});
                 else if (children) findRootViews(children);
             }
         };
@@ -226,8 +226,8 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
     });
     useLayoutEffect(() => {
         for (const key of Object.keys(allScenes)) {
-            for (const {key: sceneViewKey, active} of getRootViews(allScenes[key]))
-                registerRootView(sceneViewKey, active);
+            for (const {key: sceneViewKey, view, active} of getRootViews(allScenes[key]))
+                registerRootView({key: sceneViewKey, view}, active);
         }
     }, [registerRootView, allScenes]);
     const {crumbs, nextCrumb} = stateNavigator.stateContext;
@@ -282,7 +282,7 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
 const NVNavigationStack = global.nativeFabricUIManager ? require('./NavigationStackNativeComponent').default : requireNativeComponent('NVNavigationStack');
 
 NavigationStack.Scene = ({stateKey, client, children, ...props}) => (
-    client === false ? <SceneView active={stateKey} name={stateKey} {...{client: false, ...props} as any} /> : <SceneView active={stateKey}>{children}</SceneView>
+    client === false ? <SceneView active={stateKey} name={stateKey} {...{client: false, ...props} as any}>{children}</SceneView> : <SceneView active={stateKey}>{children}</SceneView>
 );
 
 const styles = StyleSheet.create({

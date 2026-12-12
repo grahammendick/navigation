@@ -1,3 +1,4 @@
+'use server'
 import * as React from 'react';
 import { useNavigationEvent } from 'navigation-react';
 import { getPerson } from './data.js';
