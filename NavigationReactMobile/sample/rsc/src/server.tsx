@@ -1,121 +1,99 @@
-import express from 'express';
-import { Readable } from 'stream';
-import { renderRequest, renderRSC } from '@parcel/rsc/node';
-import { createTemporaryReferenceSet, decodeReply, loadServerAction } from 'react-server-dom-parcel/server.edge';
-import { NavigationHandler, SceneView, createPrefetchStream } from 'navigation-react';
-import createStateNavigator from './stateNavigator';
-import App from './App';
+import { renderToReadableStream, createTemporaryReferenceSet, decodeReply, loadServerAction } from '@vitejs/plugin-rsc/rsc';
+import createStateNavigator from './stateNavigator.ts';
 
-const app = express();
-
-app.use(express.static('dist'));
-app.use(express.json());
-
-app.get(['/favicon.ico', '/.well-known/*.json'], (_req, res) => {
-  res.statusCode = 404;
-  res.end();
-});
-
-app.get('*', async (req, res, next) => {
-  try {
-    const serverNavigator = createStateNavigator();
-    const {state, data} = serverNavigator.parseLink<any>(req.url);
-    const url = serverNavigator.fluent()
-        .navigate('people')
-        .navigate(state.key, data).url;
-    serverNavigator.navigateLink(url);
-    await renderRequest(req, res, (
-      <NavigationHandler stateNavigator={serverNavigator}>
-        <App url={serverNavigator.stateContext.url} />
-      </NavigationHandler>
-    ), {component: App});
-  } catch (e) {
-    next(e);
-  }
-});
-
-app.post('*', async (req, res, next) => {
-  try {
-    const {url, oldUrl, sceneViews = {}, rootViews, action, actionId, args, prefetch} = await decodeBody(req);
-    const serverNavigator = createStateNavigator();
-    if (oldUrl) serverNavigator.navigateLink(oldUrl);
-    if (url) serverNavigator.navigateLink(url);
-    const stateContext = serverNavigator.stateContext;
-    let data = null; let invalidate = [] as (string | false | null)[] | true;
-    if (action || actionId) {
-      const serverAction = action || await loadServerAction(actionId);
-      const scene = {
-        stateNavigator: serverNavigator,
-        invalidate: (scope?: boolean | string) => {
-          if (invalidate === true) return;
-          if (scope === true) invalidate = true;
-          else invalidate.push(scope === undefined ? null : scope);
-        }
-      };
-      data = await serverAction.apply(null, url ? [...args, scene] : args);
-    }
-    if (!url) {
-      res.set('Content-Type', 'text/x-component');
-      renderRSC({data}).pipe(res);
-      return;
-    }
-    const {state} = serverNavigator.stateContext;
-    const navigated = serverNavigator.stateContext !== stateContext;
-    if (prefetch && navigated) {
-      res.set('Content-Type', 'text/x-component');
-      renderRSC({flattenedSceneViews: null}).pipe(res);
-      return;
-    }
-    const flattenedSceneViews = prefetch ? createPrefetchStream() : null;
-    const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
-    const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
-    const activeViews = (navigated || sceneInvalidated || prefetch) ? Object.keys(rootViews).reduce((activeRoots, rootKey) => {
-        const {active} = rootViews[rootKey];
-        const show =  active != null && (
-            typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
-        );
-        if (show) activeRoots.push(rootKey);
-        return activeRoots;
-      }, [] as string[]) : ((!action || viewInvalidated) ? Object.keys(sceneViews) : []);
-    const stream = renderRSC({
-      data,
-      invalidate,
-      url: navigated ? serverNavigator.stateContext.url : null,
-      historyAction: navigated ? serverNavigator.stateContext.historyAction : null,
-      sceneViews: activeViews.reduce((SceneViews: any, activeKey: string) => {
-        const Content = sceneViews[activeKey] ?? rootViews[activeKey].view;
-        SceneViews[activeKey] = (
-          <NavigationHandler stateNavigator={serverNavigator} flattenedSceneViews={flattenedSceneViews}>
-            <SceneView fetching active={[state.key]} name={activeKey}><Content /></SceneView>
-          </NavigationHandler>
-        );
-        return SceneViews;
-      }, {}),
-      flattenedSceneViews
-    });
-    res.set('Content-Type', 'text/x-component');
-    stream.pipe(res);
-  } catch (e) {
-    next(e);
-  }
-});
-
-const decodeBody = async (req: any) => {
-  if (req.headers['content-type'] !== 'application/json') {
-    const temporaryReferences = createTemporaryReferenceSet();
-    let request = new Request(`https://${req.get('host')}`, {
-      headers: req.headers as any,
-      method: 'POST',
-      body: Readable.toWeb(req) as ReadableStream,
-      // @ts-ignore
-      duplex: 'half' as any,
-    });
-    const body = !req.headers['content-type']?.startsWith('multipart/form-data') ? await request.text() : await request.formData();
-    return decodeReply(body, {temporaryReferences});
-  }
-  return req.body;
+export default async function handler(request: Request): Promise<Response> {
+  return request.method === 'GET' ? get(request) : post(request);
 }
 
-app.listen(3001, () => {
-  console.log('Server listening on port 3001...');
-});
+const get = async (request: Request) => {
+  const serverNavigator = createStateNavigator();
+  const {pathname, search} = new URL(request.url);
+  const url = `${pathname}${search}`;
+  const App = (await import('./App.tsx')).default;
+  try {
+    const {state, data} = serverNavigator.parseLink<any>(url);
+    serverNavigator.navigateLink(serverNavigator.fluent()
+      .navigate('people')
+      .navigate(state.key, data).url);
+  } catch(e) {
+    return new Response('Not Found', { status: 404 });
+  }
+  const {NavigationHandler} = await import('navigation-react');
+  const rscStream = renderToReadableStream((
+    <NavigationHandler stateNavigator={serverNavigator}>
+      <App url={serverNavigator.stateContext.url} />
+    </NavigationHandler>
+  ));
+  const ssrEntryModule = await import.meta.viteRsc.loadModule<typeof import('./server.ssr.tsx')>('ssr', 'index');
+  const htmlStream = await ssrEntryModule.renderHTML(rscStream);
+  return new Response(htmlStream, {headers: {'Content-type': 'text/html'}});
+}
+
+const post = async (request: Request) => {
+  const {url, oldUrl, sceneViews = {}, rootViews, action, actionId, args, prefetch} = await decodeBody(request);
+  const serverNavigator = createStateNavigator();
+  if (oldUrl) serverNavigator.navigateLink(oldUrl);
+  if (url) serverNavigator.navigateLink(url);
+  const stateContext = serverNavigator.stateContext;
+  let data = null; let invalidate = [] as (string | false | null)[] | true;
+  if (action || actionId) {
+    const serverAction = action || await loadServerAction(actionId);
+    const scene = {
+      stateNavigator: serverNavigator,
+      invalidate: (scope?: boolean | string) => {
+        if (invalidate === true) return;
+        if (scope === true) invalidate = true;
+        else invalidate.push(scope === undefined ? null : scope);
+      }
+    };
+    data = await serverAction.apply(null, url ? [...args, scene] : args);
+  }
+  if (!url)
+    return new Response(renderToReadableStream({data}), {headers: {'Content-type': 'text/x-component'}});
+  const {state} = serverNavigator.stateContext;
+  const navigated = serverNavigator.stateContext !== stateContext;
+  const {NavigationHandler, SceneView, createPrefetchStream} = await import('navigation-react');
+  if (prefetch && navigated)
+    return new Response(renderToReadableStream({flattenedSceneViews: null}), {headers: {'Content-type': 'text/x-component'}});
+  const flattenedSceneViews = prefetch ? createPrefetchStream() : null;
+  const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
+  const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
+  const activeViews = (navigated || sceneInvalidated || prefetch) ? Object.keys(rootViews).reduce((activeRoots, rootKey) => {
+    const {active} = rootViews[rootKey];
+    const show =  active != null && (
+        typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
+    );
+    if (show) activeRoots.push(rootKey);
+    return activeRoots;
+  }, [] as string[]) : ((!action || viewInvalidated) ? Object.keys(sceneViews) : []);
+  const stream = renderToReadableStream({
+    data,
+    invalidate,
+    url: navigated ? serverNavigator.stateContext.url : null,
+    historyAction: navigated ? serverNavigator.stateContext.historyAction : null,
+    sceneViews: activeViews.reduce((SceneViews: any, activeKey: string) => {
+      const Content = sceneViews[activeKey] ?? rootViews[activeKey].view;
+      SceneViews[activeKey] = (
+        <NavigationHandler stateNavigator={serverNavigator} flattenedSceneViews={flattenedSceneViews}>
+          <SceneView fetching active={[state.key]} name={activeKey}><Content /></SceneView>
+        </NavigationHandler>
+      );
+      return SceneViews;
+    }, {}),
+    flattenedSceneViews
+  });
+  return new Response(stream, {headers: {'Content-type': 'text/x-component'}});
+}
+
+const decodeBody = async (req: Request) => {
+  if (req.headers.get('content-type') !== 'application/json') {
+    const temporaryReferences = createTemporaryReferenceSet();
+    const body = !req.headers.get('content-type')?.startsWith('multipart/form-data') ? await req.text() : await req.formData();
+    return decodeReply(body, {temporaryReferences});
+  }
+  return req.json();
+}
+
+if (import.meta.hot) {
+  import.meta.hot.accept();
+}

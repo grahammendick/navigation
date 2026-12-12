@@ -1,3 +1,4 @@
+import { startTransition } from 'react';
 import ReactDOM from 'react-dom/client';
 import { createFromReadableStream, setServerCallback, createFromFetch, createTemporaryReferenceSet, encodeReply } from '@vitejs/plugin-rsc/browser'
 import { rscStream } from 'rsc-html-stream/client'
@@ -18,8 +19,10 @@ setServerCallback(async (actionId: string, args: any[]) => {
     return res.data;
 });
 
-ReactDOM.hydrateRoot(document, (
-    <BundlerContext.Provider value={bundler}>
-        {initialPayload}
-    </BundlerContext.Provider>
-));
+startTransition(() => {
+    ReactDOM.hydrateRoot(document, (
+        <BundlerContext.Provider value={bundler}>
+            {initialPayload}
+        </BundlerContext.Provider>
+    ));
+});

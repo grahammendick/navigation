@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@vitejs/plugin-rsc": "latest",
+    "@vitejs/plugin-rsc": "0.5.41",
     "navigation": "^6.3.0",
     "navigation-react": "^4.23.0",
     "react": "^19.1.0",
@@ -18,9 +18,8 @@
   "devDependencies": {
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "latest",
+    "@vitejs/plugin-react": "6.3.1",
     "rsc-html-stream": "^0.0.7",
-    "vite": "^7.0.4",
-    "vite-plugin-inspect": "^11.3.0"
+    "vite": "8.4.2"
   }
 }
