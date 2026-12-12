@@ -7,7 +7,7 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
     const serverNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
     try {
         if (body.oldUrl) serverNavigator.navigateLink(body.oldUrl);
-        if (body.url) serverNavigator.navigateLink(body.url);
+        if (body.url) serverNavigator.navigateLink(typeof body.url === 'function' ? body.url(serverNavigator) : body.url);
     } catch (e) {
     }
     const stateContext = serverNavigator.stateContext;
