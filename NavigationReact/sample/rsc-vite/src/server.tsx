@@ -8,12 +8,8 @@ export default async function handler(request: Request): Promise<Response> {
 
 const get = async (request: Request) => {
   const {pathname, search} = new URL(request.url);
-  let serverNavigator;
-  try {
-    serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body: {url: `${pathname}${search}`}});
-  } catch(e) {
-    return new Response('Not Found', {status: 404});
-  }
+  const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body: {url: `${pathname}${search}`}});
+  if (!serverNavigator.stateContext.url) return new Response('Not Found', {status: 404});
   const {state, data} = serverNavigator.stateContext;
   if (state.key === 'person' && data.id === 1) serverNavigator.refresh({...data, id: 2});
   if (serverNavigator.stateContext.oldUrl) return Response.redirect(new URL(serverNavigator.stateContext.url, request.url), 302);

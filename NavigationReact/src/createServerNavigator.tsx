@@ -5,10 +5,15 @@ import ServerSceneView from './SceneView.server.js';
 
 const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { stateNavigator: StateNavigator, body: any, loadServerAction?: (id: string) => Promise<any> }) => {
     const serverNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
-    if (body.oldUrl) serverNavigator.navigateLink(body.oldUrl);
-    if (body.url) serverNavigator.navigateLink(body.url);
+    try {
+        if (body.oldUrl) serverNavigator.navigateLink(body.oldUrl);
+        if (body.url) serverNavigator.navigateLink(body.url);
+    } catch (e) {
+    }
     const stateContext = serverNavigator.stateContext;
     const render = async (app?: any) => {
+        const { url, oldUrl } = body;
+        if ((url && !stateContext.url) || (oldUrl && !stateContext.oldUrl)) throw new Error('Invalid navigation');
         if (app) {
             return (
                 <NavigationHandler stateNavigator={serverNavigator}>
@@ -16,7 +21,7 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
                 </NavigationHandler>
             );
         }
-        const { url, sceneViews = {}, rootViews, action, actionId, args, prefetch } = body;
+        const { sceneViews = {}, rootViews, action, actionId, args, prefetch } = body;
         let data = null; let invalidate = [] as (string | false | null)[] | true;
         if (serverNavigator.stateContext === stateContext && (action || actionId)) {
             const serverAction = action || await loadServerAction(actionId);
