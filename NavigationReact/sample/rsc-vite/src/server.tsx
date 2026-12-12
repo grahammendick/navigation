@@ -28,6 +28,8 @@ const post = async (request: Request) => {
     {temporaryReferences: createTemporaryReferenceSet()}
   );
   const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body, loadServerAction});
+  const {state, data} = serverNavigator.stateContext;
+  if (state?.key === 'person' && data.id === 1) serverNavigator.refresh({...data, id: 2});
   return new Response(renderToReadableStream(await serverNavigator.render()), {headers: {'Content-type': 'text/x-component'}});
 }
 

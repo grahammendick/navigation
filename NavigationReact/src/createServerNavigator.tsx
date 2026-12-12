@@ -7,6 +7,7 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
     const serverNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
     if (body.oldUrl) serverNavigator.navigateLink(body.oldUrl);
     if (body.url) serverNavigator.navigateLink(body.url);
+    const stateContext = serverNavigator.stateContext;
     const render = async (app?: any) => {
         if (app) {
             return (
@@ -16,7 +17,6 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
             );
         }
         const { url, sceneViews = {}, rootViews, action, actionId, args, prefetch } = body;
-        const stateContext = serverNavigator.stateContext;
         let data = null; let invalidate = [] as (string | false | null)[] | true;
         if (action || actionId) {
             const serverAction = action || await loadServerAction(actionId);
