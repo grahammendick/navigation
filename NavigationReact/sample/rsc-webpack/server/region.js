@@ -51,25 +51,19 @@ async function getModuleMap() {
   }
 }
 
-function renderSceneView(NavigationHandler, el, navigator, flattenedSceneViews = null) {
-  return React.createElement(React.Fragment, null,
-    React.createElement(NavigationHandler, {stateNavigator: navigator, flattenedSceneViews}, el)
-  );
-}
-
 app.get('*', async function (req, res, next) {
   try {
+    const {createServerNavigator} = await import('navigation-react');
+    const serverNavigator = createServerNavigator({stateNavigator: stateNavigator.default(), body: {url: req.url}});
+    if (!serverNavigator.stateContext.url) return res.status(404).end();
+    if (serverNavigator.stateContext.oldUrl) return res.redirect(302, serverNavigator.stateContext.url);
     const m = await import('../src/App.js');
     const App = m.default.default || m.default;
-    const serverNavigator = stateNavigator.default();
-    serverNavigator.navigateLink(req.url);
     const {renderToPipeableStream} = await import(
       'react-server-dom-webpack/server'
     );
     const moduleMap = await getModuleMap();
-    const {NavigationHandler} = await import('navigation-react');
-    const root = renderSceneView(NavigationHandler, React.createElement(App, {url: serverNavigator.stateContext.url}), serverNavigator);
-    const {pipe} = renderToPipeableStream(root, moduleMap);
+    const {pipe} = renderToPipeableStream(await serverNavigator.render(React.createElement(App, {url: serverNavigator.stateContext.url})), moduleMap);
     pipe(res);
   } catch (e) {
     next(e);
@@ -78,86 +72,31 @@ app.get('*', async function (req, res, next) {
 
 app.post('*', async function (req, res, next) {
   try {
-    const {url, oldUrl, sceneViews = {}, rootViews, action, actionId, args, prefetch} = await decodeBody(req);
-    const serverNavigator = stateNavigator.default();
-    if (oldUrl) serverNavigator.navigateLink(oldUrl);
-    if (url) serverNavigator.navigateLink(url);
-    const stateContext = serverNavigator.stateContext;
-    let data = null; let invalidate = [];
-    if (action || actionId) {
-      const serverAction = action || await (async () => {
-        const [filepath, name] = actionId.split('#');
-        return (await import(filepath))[name];
-      })();
-      const scene = {
-        stateNavigator: serverNavigator,
-        invalidate: (scope) => {
-          if (invalidate === true) return;
-          if (scope === true) invalidate = true;
-          else invalidate.push(scope === undefined ? null : scope);
-        }
-      };
-      data = await serverAction.apply(null, url ? [...args, scene] : args);
+    let body = req.body;
+    if (req.is('multipart/form-data')) {
+      const bb = busboy({headers: req.headers});
+      const reply = decodeReplyFromBusboy(bb);
+      req.pipe(bb);
+      body = await reply;
+    } else if (!req.is('application/json')) {
+      body = await decodeReply(req.body);
     }
-    const {state} = serverNavigator.stateContext;
-    const navigated = serverNavigator.stateContext !== stateContext;
+    const loadServerAction = async (actionId) => {
+      const [filepath, name] = actionId.split('#');
+      return (await import(filepath))[name];
+    };
+    const {createServerNavigator} = await import('navigation-react');
+    const serverNavigator = createServerNavigator({stateNavigator: stateNavigator.default(), body, loadServerAction});
     const {renderToPipeableStream} = await import(
       'react-server-dom-webpack/server'
     );
-    const {NavigationHandler, SceneView, createPrefetchStream} = await import('navigation-react');
     const moduleMap = await getModuleMap();
-    if (!url) {
-      renderToPipeableStream({data}, moduleMap).pipe(res);
-      return;
-    }
-    if (prefetch && navigated) {
-      renderToPipeableStream({flattenedSceneViews: null}, moduleMap).pipe(res);
-      return;
-    }
-    const flattenedSceneViews = prefetch ? createPrefetchStream() : null;
-    const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
-    const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
-    const activeViews = (navigated || sceneInvalidated || prefetch) ? Object.keys(rootViews).reduce((activeRoots, rootKey) => {
-        const {active} = rootViews[rootKey];
-        const show =  active != null && (
-            typeof active === 'string' ? state.key === active : active.indexOf(state.key) !== -1
-        );
-        if (show) activeRoots.push(rootKey);
-        return activeRoots;
-      }, []) : ((!action || viewInvalidated) ? Object.keys(sceneViews) : []);
-    const {pipe} = renderToPipeableStream({
-      data,
-      invalidate,
-      url: navigated ? serverNavigator.stateContext.url : null,
-      historyAction: navigated ? serverNavigator.stateContext.historyAction : null,
-      sceneViews: activeViews.reduce((SceneViews, activeKey) => {
-        const Content = sceneViews[activeKey] ?? rootViews[activeKey].view;
-        SceneViews[activeKey] = (
-          renderSceneView(NavigationHandler, React.createElement(SceneView, {fetching: true, active: [state.key], name: activeKey}, React.createElement(Content)), serverNavigator, flattenedSceneViews)
-        );
-        return SceneViews;
-      }, {}),
-      flattenedSceneViews
-    }, moduleMap);
+    const {pipe} = renderToPipeableStream(await serverNavigator.render(), moduleMap);
     pipe(res);
   } catch (e) {
     next(e);
   }
 });
-
-const decodeBody = async (req) => {
-  if (!req.is('application/json')) {
-    if (req.is('multipart/form-data')) {
-      const bb = busboy({headers: req.headers});
-      const reply = decodeReplyFromBusboy(bb);
-      req.pipe(bb);
-      return reply;
-    } else {
-      return decodeReply(req.body);
-    }
-  }
-  return req.body;
-}
 
 app.listen(3001, () => {
   console.log('Server listening on port 3001...');

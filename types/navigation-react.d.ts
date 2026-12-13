@@ -117,10 +117,6 @@ export interface NavigationHandlerProps {
      */
     stateNavigator: StateNavigator;
     /**
-     * The stream of RSC Views for a prefetch request
-     */
-    flattenedSceneViews?: AsyncIterable<any> | null;
-    /**
      * The rendered content
      */
     children: ReactNode;
@@ -132,9 +128,33 @@ export interface NavigationHandlerProps {
 export class NavigationHandler extends Component<NavigationHandlerProps> { }
 
 /**
- * Creates the stream of RSC Views for a prefetch request
+ * Creates the state navigator for a server request
  */
-export function createPrefetchStream(): AsyncIterable<any>;
+export function createServerNavigator<NavigationInfo extends { [index: string]: any } = any, Key extends keyof NavigationInfo = string>(options: {
+    /**
+     * The app's state navigator
+     */
+    stateNavigator: StateNavigator<NavigationInfo, Key>;
+    /**
+     * The decoded request body
+     */
+    body: {
+        /**
+         * The url to navigate to
+         */
+        url?: string | ((fluentNavigator: FluentNavigator<NavigationInfo>) => string);
+        [key: string]: any;
+    };
+    /**
+     * Loads the server action for the action id
+     */
+    loadServerAction?: (actionId: string) => Promise<any>;
+}): StateNavigator<NavigationInfo, Key> & {
+    /**
+     * Renders the app
+     */
+    render(app?: ReactNode): Promise<any>;
+};
 
 /**
  * Defines the Link Props contract

@@ -6,6 +6,6 @@ import FluentLink from './FluentLink.js';
 import SceneView from './SceneView.server.js';
 import useNavigationEvent from './useNavigationEvent.server.js';
 import useSceneView from './useSceneView.server.js';
-import createPrefetchStream from './createPrefetchStream.js';
+import createServerNavigator from './createServerNavigator.js';
 
-export { NavigationHandler, NavigationBackLink, NavigationLink, RefreshLink, FluentLink, SceneView, useNavigationEvent, useSceneView, createPrefetchStream };
+export { NavigationHandler, NavigationBackLink, NavigationLink, RefreshLink, FluentLink, SceneView, useNavigationEvent, useSceneView, createServerNavigator };
