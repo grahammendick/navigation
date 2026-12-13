@@ -1,0 +1,69 @@
+<html>
+<head>
+    <title>RSC</title>
+    <meta name="viewport" content="width=device-width">
+    <link rel="stylesheet" href="../../css/prism.css">
+    <link rel="stylesheet" href="../../css/navigation.css">
+    <style>
+      :root {
+        --primary-color: #9cc3d5ff;
+        --secondary-color: #0063b2ff;
+      }    
+    </style>
+</head>
+<body>
+    <div id="banner">
+      <a href="../../native"><img alt="logo" src="../../img/logo.png" /></a>
+      <a href="../setup.html">React</a>
+      <a href="https://github.com/grahammendick/navigation">GitHub</a>
+    </div>
+    <div id="content">
+        <div id="menu">
+            <h2>
+                <img alt="native" src="../../img/native.png" />
+                React Native
+            </h2>
+            <div id="items">
+                <a href="setup.html">Setup</a>
+                <a href="hello-world.html">Hello World</a>
+                <a href="push-navigation.html">Push Navigation</a>
+                <a href="pop-navigation.html">Pop Navigation</a>
+                <a href="navigation-bar.html">Navigation Bar</a>
+                <a href="tab-bar.html">Tab Bar</a>
+                <a href="sheet.html">Sheet</a>
+                <a href="drawer.html">Drawer</a>
+                <a href="floating-action-button.html">Floating Action Button</a>
+                <a href="scene-navigation-lifecycle.html">Navigation Lifecycle</a>
+                <a href="custom-animation.html">Custom Animation</a>
+                <a href="shared-element-transition.html">Shared Element Transition</a>
+                <a href="deep-links.html">Deep Links</a>
+                <a href="typescript.html">TypeScript</a>
+                <a href="rsc.html" class="selected">RSC</a>
+                <a href="examples.html">Examples</a>
+                <h3>Web</h3>
+                <a href="web/setup.html">Setup</a>
+                <a href="web/browser-history.html">Browser History</a>
+                <a href="web/hyperlinks.html">Hyperlinks</a>
+                <a href="web/examples.html">Examples</a>
+            </div>
+        </div>
+        <div id="article">
+            <h1>RSC</h1>
+            <h2>Setting up the Bundler</h2>
+            <p>
+                The Navigation router has an <a href="https://github.com/grahammendick/navigation/tree/master/NavigationReactNative/sample/rsc">Expo RSC native sample</a> that you can clone. The only files you need to change are <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReactNative/sample/rsc/stateNavigator.ts">stateNavigator.ts</a> and <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReactNative/sample/rsc/App.tsx">App.tsx</a>. Replace the people/person scenes and components with your own ones. Add <code>use server</code> to each scene component and mark them as <code>async</code> to enable data-fetching on the server. <code>App</code> is a client component on native, unlike on web, so we need to set <code>client</code> to false to indicate the scenes are server components.
+            </p>
+            <pre><code class="language-jsx">const App = () => (
+  &lt;Shell>
+    &lt;NavigationStack>
+      &lt;Scene stateKey="inbox" client={false}>&lt;Inbox />&lt;/Scene>
+      &lt;Scene stateKey="mail" client={false}>&lt;Mail />&lt;/Scene>
+      &lt;Scene stateKey="compose" client={false}>&lt;Compose />&lt;/Scene>
+    &lt;/NavigationStack>
+  &lt;/Shell>
+);</code></pre>
+        </div>
+    </div>
+    <script type="text/javascript" src="../../js/prism.js"></script>
+</body>
+</html>

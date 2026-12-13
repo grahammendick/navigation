@@ -54,38 +54,24 @@
             </p>
             <h2>Setting up the Bundler</h2>
             <p>
-                The Navigation router has <a href="https://github.com/grahammendick/navigation/tree/master/NavigationReact/sample/rsc-parcel">Parcel</a>, <a href="https://github.com/grahammendick/navigation/tree/master/NavigationReact/sample/rsc-webpack">Webpack</a> and <a href="https://github.com/grahammendick/navigation/tree/master/NavigationReact/sample/rsc-vite">Vite</a> RSC samples you can compare. Although their setup code is very different, the application code is identical. The following covers the setup files from the Parcel example since Webpack and Vite RSC support aren't production-ready. The 3 items marked with * are the ones you edit with your scenes.
-                <ul>
-                    <li>
-                        <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReact/sample/rsc-parcel/src/App.tsx">App.tsx</a>* - server component shell where you render your scenes
-                    </li>
-                    <li>
-                        <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReact/sample/rsc-parcel/src/stateNavigator.ts">stateNavigator.ts</a>* - returns a <code>StateNavigator</code> you configure with your scenes
-                    </li>
-                    <li>
-                        <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReact/sample/rsc-parcel/src/server.tsx">server.tsx</a>* - web server that streams RSC. You list your scenes inside the <code>post</code> handler
-                    </li>
-                    <li>
-                        <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReact/sample/rsc-parcel/src/client.tsx">client.tsx</a> - hydrates the App from the initial RSC stream
-                    </li>
-                    <li>
-                        <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReact/sample/rsc-parcel/src/NavigationProvider.tsx">NavigationProvider.tsx</a> - renders the <code>NavigationHandler</code>
-                    </li>
-                </ul>
+                The Navigation router uses the Vite bundler for RSC support. The <a href="https://github.com/grahammendick/navigation/tree/master/NavigationReact/sample/rsc-vite">Vite sample</a> shows the setup. There's a server.tsx that streams RSC, a client.tsx that hydrates the app and <code>Shell</code> component that renders the <code>NavigationHandler</code>. To RSC-ify our email app example, we copy over the full setup from the sample and change the <code>stateNavigator</code> to configure our scenes and <code>App</code> to render them. 
             </p>
+            <pre><code class="language-jsx">const App = async ({url}) => (
+  &lt;html>
+    &lt;head>&lt;/head>
+    &lt;body>
+      &lt;Shell url={url}>
+        &lt;SceneView active="inbox" name="inbox">&lt;Inbox />&lt;/SceneView>
+        &lt;SceneView active="mail" name="mail">&lt;Mail />&lt;/SceneView>
+        &lt;SceneView active="compose" name="compose">&lt;Compose />&lt;/SceneView>
+      &lt;/Shell>
+    &lt;/body>
+  &lt;/html>
+);</code></pre>
             <p>
-                To RSC-ify our email app example, we copy these files over and make the changes outlined above. In the server.ts file, for example, we add our 3 scenes to the <code>sceneViews</code> lookup in the post handler. We also copy over the typescript setup and all the dependencies from the package.json of the Parcel sample and run npm install.
+                With RSC, we fetch data on the server instead of in <code>useEffects</code> on the client. The shift to the server enables SSR and avoids waterfalls. We turn on data-fetching in our <code>Inbox</code> and <code>Mail</code> components by marking them as <code>async</code>. We also add the <code>use server</code> directive to our 3 scenes so that the Navigation router can refetch the scene in isolation.
             </p>
-            <pre><code class="language-js">app.post('*', async (req, res) => {
-  const sceneViews: any = {
-    inbox: Inbox,
-    mail: Mail,
-    compose: Compose
-  };</code></pre>
-            <p>
-                With RSC, we fetch data on the server instead of in <code>useEffects</code> on the client. The shift to the server enables SSR and avoids waterfalls. We turn on data-fetching in our <code>Inbox</code> and <code>Mail</code> components by marking them as <code>async</code>. We also add the <code>use server-entry</code> directive to our 3 scenes to tell Parcel where to bundle-split.
-            </p>
-            <pre><code class="language-jsx">'use server-entry'
+            <pre><code class="language-jsx">'use server'
 
 const Mail = async () => {
   const {data} = useNavigationEvent();
@@ -104,9 +90,9 @@ const Thread = ({mail}) => {
   if (!expand) return null;
   return (
     &lt;ul>
-      {mail.thread.map({id, content}) => (
+      {mail.thread.map(({id, content}) => (
         &lt;li key={id}>{content}&lt;/li>
-      )}
+      ))}
     &lt;/ul>
   )
 };</code></pre>
@@ -114,35 +100,35 @@ const Thread = ({mail}) => {
             <p>
                 RSCs mean you don't ever have to show a loading state. React renders the new scene in the background, leaving the app fully interactive on the old scene in the meantime. In our example, when a user selects an email they remain in their inbox with the navigation delayed until the 'mail' scene completes. But we can choose to navigate instantly by adding a fallback UI to the incoming scene. React shows the fallback while the 'mail' scene loads.
             </p>
-            <pre><code class="language-jsx">&lt;SceneView active="mail" fallback={&lt;h2>loading...&lt;/h2>}>
+            <pre><code class="language-jsx">&lt;SceneView active="mail" name="mail" fallback={&lt;h2>loading...&lt;/h2>}>
   &lt;Mail />
 &lt;/SceneView></code></pre>
             <p>
-                The problem with a fallback is that it's only temporary. React replaces it when the real UI loads so you can only place non-interactive elements inside. To create instant navigation with interactive elements you wrap scenes in a client component and another <code>SceneView</code> with its 'client' prop set to true. In our email example, we wrap our mail scene in a client <code>Shell</code>. Now, when the user selects a mail, they'll immediately see a reply button they can press while their mail streams in.
+                The problem with a fallback is that it's only temporary. React replaces it when the real UI loads so you can only place non-interactive elements inside. To create instant navigation with interactive elements you wrap scenes in a client component and another <code>SceneView</code> with its 'client' prop set to true. In our email example, we wrap our mail scene in a client <code>Wrapper</code>. Now, when the user selects a mail, they'll immediately see a reply button they can press while their mail streams in.
             </p>
             <pre><code class="language-jsx">'use client'
-const Shell = ({children}) => (
+const Wrapper = ({children}) => (
   &lt;>
-    &lt;button onClick{showReplyForm}>Reply&lt;/button>
+    &lt;button onClick={showReplyForm}>Reply&lt;/button>
     {children}
   &lt;/>
 ); 
 
 &lt;SceneView active="mail" client>
-  &lt;Shell>
-    &lt;SceneView active="mail" fallback={&lt;h2>loading...&lt;/h2>}>
+  &lt;Wrapper>
+    &lt;SceneView name="mail" fallback={&lt;h2>loading...&lt;/h2>}>
       &lt;Mail />
     &lt;/SceneView>
-  &lt;/Shell>
+  &lt;/Wrapper>
 &lt;/SceneView></code></pre>
             <h2>Server Functions</h2>
             <p>
-                In our email example app, we call a <code>sendReply</code> Server Function when the user replies to an email. By default, the Navigation router doesn't refetch the scene after a Server Function call. We can trigger the refetch by wrapping our Server Function in <code>useSceneView</code>. It then receives an extra <code>refetch</code> parameter which we call after a successful send. Then the scene updates and the new reply is added to the email thread.
+                In our email example app, we call a <code>sendReply</code> Server Function when the user replies to an email. By default, the Navigation router doesn't refetch the scene after a Server Function call. We can trigger the refetch by wrapping our Server Function in <code>useSceneView</code>. It then receives an extra <code>invalidate</code> parameter which we call after a successful send. Then the scene updates and the new reply is added to the email thread.
             </p>
             <pre><code class="language-jsx">'use server'
-export async function sendReply(mail, {refetch}) {
-  // send reply
-  refetch();
+export async function sendReply(mail, {invalidate}) {
+  ...
+  invalidate();
 }
 
 'use client'
@@ -151,12 +137,10 @@ import {useSceneView} from 'navigation-react';
 const send = useSceneView(sendReply);
 &lt;button onClick={() => send(mail)} /></code></pre>
             <p>
-              This extra parameter the Server Function receives also holds a <code>StateNavigator</code> so you can navigate
-              to a new scene instead of refetching the current one. For example, after the user composes a new email, we
-              navigate them back to their inbox.
+              This extra parameter the Server Function receives also holds a <code>StateNavigator</code> so you can navigate to a new scene instead of refetching the current one. For example, after the user composes a new email, we navigate them back to their inbox.
             </p>
             <pre><code class="language-jsx">export async function compose(mail, {stateNavigator}) {
-  // send mail
+  ...
   stateNavigator.navigate('inbox');
 }</code></pre>
         </div>
