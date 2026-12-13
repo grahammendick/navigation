@@ -101,7 +101,7 @@ const Thread = ({mail}) => {
             <p>
                 RSCs mean you don't ever have to show a loading state. React renders the new scene in the background, leaving the app fully interactive on the old scene in the meantime. In our example, when a user selects an email they remain in their inbox with the navigation delayed until the 'mail' scene completes. But we can choose to navigate instantly by adding a fallback UI to the incoming scene. React shows the fallback while the 'mail' scene loads.
             </p>
-            <pre><code class="language-jsx">&lt;SceneView active="mail" fallback={&lt;h2>loading...&lt;/h2>}>
+            <pre><code class="language-jsx">&lt;SceneView active="mail" name="mail" fallback={&lt;h2>loading...&lt;/h2>}>
   &lt;Mail />
 &lt;/SceneView></code></pre>
             <p>
@@ -117,7 +117,7 @@ const Wrapper = ({children}) => (
 
 &lt;SceneView active="mail" client>
   &lt;Wrapper>
-    &lt;SceneView active="mail" fallback={&lt;h2>loading...&lt;/h2>}>
+    &lt;SceneView name="mail" fallback={&lt;h2>loading...&lt;/h2>}>
       &lt;Mail />
     &lt;/SceneView>
   &lt;/Wrapper>
