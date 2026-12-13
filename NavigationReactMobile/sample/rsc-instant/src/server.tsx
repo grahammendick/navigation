@@ -1,5 +1,4 @@
 import { renderToReadableStream, createTemporaryReferenceSet, decodeReply, loadServerAction } from '@vitejs/plugin-rsc/rsc';
-import { StateNavigator } from 'navigation';
 import { createServerNavigator } from 'navigation-react';
 import createStateNavigator from './stateNavigator.ts';
 
@@ -9,9 +8,10 @@ export default async function handler(request: Request): Promise<Response> {
 
 const get = async (request: Request) => {
   const {pathname, search} = new URL(request.url);
-  const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body: {url: (navigator: StateNavigator) => {
-    const {state, data} = navigator.parseLink<any>(`${pathname}${search}`);
-    return navigator.fluent().navigate('people').navigate(state.key, data).url;
+  const stateNavigator = createStateNavigator();
+  const serverNavigator = createServerNavigator({stateNavigator, body: {url: (fluentNavigator) => {
+    const {state, data} = stateNavigator.parseLink<any>(`${pathname}${search}`);
+    return fluentNavigator.navigate('people').navigate(state.key, data).url;
   }}});
   if (!serverNavigator.stateContext.url) return new Response('Not Found', {status: 404});
   if (serverNavigator.stateContext.oldUrl) return Response.redirect(new URL(serverNavigator.stateContext.url, request.url), 302);

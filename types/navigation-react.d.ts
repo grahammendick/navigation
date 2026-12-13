@@ -142,7 +142,7 @@ export function createServerNavigator<NavigationInfo extends { [index: string]: 
         /**
          * The url to navigate to
          */
-        url?: string | ((stateNavigator: StateNavigator<NavigationInfo, Key>) => string);
+        url?: string | ((fluentNavigator: FluentNavigator<NavigationInfo>) => string);
         [key: string]: any;
     };
     /**
