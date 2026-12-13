@@ -67,8 +67,7 @@
       &lt;/Shell>
     &lt;/body>
   &lt;/html>
-);
-</code></pre>
+);</code></pre>
             <p>
                 With RSC, we fetch data on the server instead of in <code>useEffects</code> on the client. The shift to the server enables SSR and avoids waterfalls. We turn on data-fetching in our <code>Inbox</code> and <code>Mail</code> components by marking them as <code>async</code>. We also add the <code>use server</code> directive to our 3 scenes so that the Navigation router can refetch the scene in isolation.
             </p>
