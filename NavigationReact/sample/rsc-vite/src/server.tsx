@@ -25,6 +25,8 @@ const post = async (request: Request) => {
     {temporaryReferences: createTemporaryReferenceSet()}
   );
   const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body, loadServerAction});
+  if (body.args?.[0]?.get?.('name') === 'blocked') serverNavigator.navigate('people');
+  if (body.args?.[0]?.get?.('name') === 'stay') serverNavigator.refresh(serverNavigator.stateContext.data);
   return new Response(renderToReadableStream(await serverNavigator.render()), {headers: {'Content-type': 'text/x-component'}});
 }
 

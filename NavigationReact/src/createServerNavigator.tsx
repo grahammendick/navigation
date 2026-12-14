@@ -22,7 +22,7 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
             );
         }
         const { sceneViews = {}, rootViews, action, args, prefetch } = body;
-        let data = null; let invalidate = [] as (string | false | null)[] | true;
+        let data; let invalidate = [] as (string | false | null)[] | true;
         if (serverNavigator.stateContext === stateContext && action) {
             const serverAction = typeof action === 'string' ? await loadServerAction(action) : action;
             const scene = {
