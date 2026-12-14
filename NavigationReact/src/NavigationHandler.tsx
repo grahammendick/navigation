@@ -48,7 +48,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     };
     const bundler = useContext(BundlerContext);
     const parentNavigationEvent = useContext(NavigationContext);
-    const {fetchRSC: fetchServer, onHmrReload} = bundler;
+    const {fetchRSC: fetchServer, onHmrReload, setServerCallback} = bundler;
     const raiseNavigationEvent = useCallback((stateContext: StateContext = stateNavigator.stateContext, intercept: Intercept = {}, rscCache?: any) => {
         class AsyncStateNavigator extends StateNavigator {
             constructor() {
@@ -179,7 +179,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             return rscFetching;
         }, {});
     };
-    const fetchRSC = useCallback(async (sceneViews: Record<string, any>, action: (...args: any[]) => any = null, args: any[] = null, navigationEventData: NavigationHandlerState = nextNavigationEvent.data) => {
+    const fetchRSC = useCallback(async (sceneViews: Record<string, any>, action: ((...args: any[]) => any) | string = null, args: any[] = null, navigationEventData: NavigationHandlerState = nextNavigationEvent.data) => {
         const sceneViewKeys = Object.keys(sceneViews);
         const current = navigationEventData === nextNavigationEvent.data;
         const currentStateContext = nextNavigationEvent.stateNavigator.stateContext;
@@ -188,7 +188,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         const crumbCache = cache.current[nextStateContext.crumbs.length];
         if (!current && crumbCache?.stateKey === navigationEventData.state.key) crumbCache.stale = false;
         const res = await fetchServer(historyManager.getHref(nextCrumb.crumblessUrl), {
-            body: {url, oldUrl, sceneViews, rootViews: rootViews.current, action, args},
+            body: {url, oldUrl, sceneViews, rootViews: rootViews.current, ...(typeof action === 'string' ? {actionId: action} : {action}), args},
             signal: current ? nextNavigationEvent.intercept?.signal : undefined
         });
         if (!current) return res.sceneViews;
@@ -220,6 +220,9 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         }
         return !action ? !res.url ? res.sceneViews : new Promise(() => {}) : res.data;
     }, [stateNavigator, nextNavigationEvent, fetchServer]);
+    useLayoutEffect(() => {
+        setServerCallback((action: string, args: any[]) => fetchRSC({}, action, args));
+    }, [setServerCallback, fetchRSC]);
     const refetchControl = useMemo(() => ({
         invalidator: (scope: boolean | string, sceneView: {key: string, view?: any}, navigationEventData: NavigationHandlerState) => {
             const invalidated = (scope === false && sceneView?.key) || true;
