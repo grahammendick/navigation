@@ -188,7 +188,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         const crumbCache = cache.current[nextStateContext.crumbs.length];
         if (!current && crumbCache?.stateKey === navigationEventData.state.key) crumbCache.stale = false;
         const res = await fetchServer(historyManager.getHref(nextCrumb.crumblessUrl), {
-            body: {url, oldUrl, sceneViews, rootViews: rootViews.current, ...(typeof action === 'string' ? {actionId: action} : {action}), args},
+            body: {url, oldUrl, sceneViews, rootViews: rootViews.current, action, args},
             signal: current ? nextNavigationEvent.intercept?.signal : undefined
         });
         if (!current) return res.sceneViews;

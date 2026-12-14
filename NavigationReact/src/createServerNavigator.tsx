@@ -21,10 +21,10 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
                 </NavigationHandler>
             );
         }
-        const { sceneViews = {}, rootViews, action, actionId, args, prefetch } = body;
+        const { sceneViews = {}, rootViews, action, args, prefetch } = body;
         let data = null; let invalidate = [] as (string | false | null)[] | true;
-        if (serverNavigator.stateContext === stateContext && (action || actionId)) {
-            const serverAction = action || await loadServerAction(actionId);
+        if (serverNavigator.stateContext === stateContext && action) {
+            const serverAction = typeof action === 'string' ? await loadServerAction(action) : action;
             const scene = {
                 stateNavigator: serverNavigator,
                 invalidate: (scope?: boolean | string) => {
