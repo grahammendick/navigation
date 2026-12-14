@@ -19,7 +19,10 @@ app.get(['/favicon.ico', '/.well-known/*.json'], (_req, res) => {
 app.get('*', async (req, res, next) => {
   try {
     const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body: {url: req.url}});
-    if (!serverNavigator.stateContext.url) return res.status(404).end();
+    if (!serverNavigator.stateContext.url) {
+      res.status(404).end();
+      return;
+    }
     if (serverNavigator.stateContext.oldUrl) return res.redirect(302, serverNavigator.stateContext.url);
     await renderRequest(req, res, await serverNavigator.render(<App url={serverNavigator.stateContext.url} />), {component: App});
   } catch (e) {
