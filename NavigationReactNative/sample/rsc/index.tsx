@@ -8,7 +8,7 @@ import App from './App';
 (globalThis as any).__webpack_get_script_filename__ = (id: string) => id;
 
 const bundler = {
-  fetchRSC: (url: string, {body}: {body: any}) => renderSceneViews({...body, navigation: true}),
+  fetchRSC: (url: string, {body}: {body: any}) => renderSceneViews({...body, fromBundler: true}),
   setServerCallback,
   onHmrReload: (hmrReload: () => void) => {
     const listeners = ((globalThis as any).__EXPO_RSC_RELOAD_LISTENERS__ ||= []);
