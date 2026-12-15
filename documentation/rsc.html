@@ -123,25 +123,19 @@ const Wrapper = ({children}) => (
 &lt;/SceneView></code></pre>
             <h2>Server Functions</h2>
             <p>
-                In our email example app, we call a <code>sendReply</code> Server Function when the user replies to an email. By default, the Navigation router doesn't refetch the scene after a Server Function call. We can trigger the refetch by wrapping our Server Function in <code>useSceneView</code>. It then receives an extra <code>invalidate</code> parameter which we call after a successful send. Then the scene updates and the new reply is added to the email thread.
+                In our email example app, we call a <code>sendReply</code> Server Function when the user replies to an email. By default, the Navigation router doesn't refetch the scene after a Server Function call. We can trigger the refetch by adding an extra <code>scene</code> parameter to our Server Function. This contains an <code>invalidate</code> function which we call after a successful send. Then the scene updates and the new reply is added to the email thread.
             </p>
             <pre><code class="language-jsx">'use server'
-export async function sendReply(mail, {invalidate}) {
+export async function sendReply(mail, scene) {
   ...
-  invalidate();
-}
-
-'use client'
-import {useSceneView} from 'navigation-react';
-
-const send = useSceneView(sendReply);
-&lt;button onClick={() => send(mail)} /></code></pre>
+  scene.invalidate();
+}</code></pre>
             <p>
-              This extra parameter the Server Function receives also holds a <code>StateNavigator</code> so you can navigate to a new scene instead of refetching the current one. For example, after the user composes a new email, we navigate them back to their inbox.
+              This extra <code>scene</code> parameter the Server Function receives also holds a <code>StateNavigator</code> so you can navigate to a new scene instead of refetching the current one. For example, after the user composes a new email, we navigate them back to their inbox.
             </p>
-            <pre><code class="language-jsx">export async function compose(mail, {stateNavigator}) {
+            <pre><code class="language-jsx">export async function compose(mail, scene) {
   ...
-  stateNavigator.navigate('inbox');
+  scene.stateNavigator.navigate('inbox');
 }</code></pre>
         </div>
     </div>
