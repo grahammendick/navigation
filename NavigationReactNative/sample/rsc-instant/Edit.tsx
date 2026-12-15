@@ -1,11 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSceneView } from 'navigation-react';
 import updateName from './updateName';
 
 const Edit = ({id, name}: {id: number, name: string}) => {
-  const saveName = useSceneView(updateName);
   const [value, setValue] = useState(name);
   return (
     <View style={styles.edit}>
@@ -14,7 +12,7 @@ const Edit = ({id, name}: {id: number, name: string}) => {
         autoCorrect={false}
         onChangeText={setValue}
         style={styles.name} />
-      <Pressable onPress={() => saveName(id, value)}>
+      <Pressable onPress={() => updateName(id, value)}>
         <Text style={styles.text}>Save</Text>
       </Pressable>
       <Pressable onPress={() => setValue(name)}>

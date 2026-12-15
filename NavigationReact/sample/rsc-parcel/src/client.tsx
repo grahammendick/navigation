@@ -17,12 +17,8 @@ const bundler = {
         window.addEventListener('parcelhmrreload', onHmrReload);
         return () => window.removeEventListener('parcelhmrreload', onHmrReload);
     },
+    setServerCallback
 };
-
-setServerCallback(async (actionId: string, args: any[]) => {
-    const res = await fetchRSC(window.location.href, {body: {actionId, args}});
-    return res.data;
-});
 
 startTransition(() => {
     ReactDOM.hydrateRoot(document, (
