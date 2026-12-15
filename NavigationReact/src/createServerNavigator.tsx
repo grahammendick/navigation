@@ -30,7 +30,7 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
                 invalidate: (scope?: boolean | string) => {
                     if (invalidate === true) return;
                     if (scope === true) invalidate = true;
-                    else invalidate.push(scope === undefined ? null : scope);
+                    else invalidate.push(scope === undefined || (scope === false && !Object.keys(sceneViews).length) ? null : scope);
                 }
             };
             data = await serverAction.apply(null, [...args, scene]);
