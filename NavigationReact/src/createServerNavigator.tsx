@@ -12,8 +12,8 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
     }
     const stateContext = serverNavigator.stateContext;
     const render = async (app?: any) => {
-        const { url, oldUrl } = body;
-        if ((url && !stateContext.url) || (oldUrl && !stateContext.oldUrl)) throw new Error('Invalid navigation');
+        const { oldUrl } = body;
+        if (!stateContext.url || (oldUrl && !stateContext.oldUrl)) throw new Error('Invalid navigation');
         if (app) {
             return (
                 <NavigationHandler stateNavigator={serverNavigator}>
@@ -33,9 +33,8 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
                     else invalidate.push(scope === undefined ? null : scope);
                 }
             };
-            data = await serverAction.apply(null, url ? [...args, scene] : args);
+            data = await serverAction.apply(null, [...args, scene]);
         }
-        if (!url) return { data };
         const { state } = serverNavigator.stateContext;
         const navigated = serverNavigator.stateContext !== stateContext;
         if (prefetch && navigated) return { flattenedSceneViews: null };
