@@ -220,10 +220,14 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         }
         return !action ? !res.url ? res.sceneViews : new Promise(() => {}) : res.data;
     }, [stateNavigator, nextNavigationEvent, fetchServer]);
+    const serverCallback = useRef(fetchRSC);
+    useLayoutEffect(() => { serverCallback.current = fetchRSC; });
+    const makePrimary = () => setServerCallback?.((action: string, args: any[]) => serverCallback.current({}, action, args));
     useLayoutEffect(() => {
-        setServerCallback((action: string, args: any[]) => fetchRSC({}, action, args));
-    }, [setServerCallback, fetchRSC]);
+        if (!parentNavigationEvent.state) makePrimary();
+    }, [setServerCallback, parentNavigationEvent]);
     const refetchControl = useMemo(() => ({
+        makePrimary,
         invalidator: (scope: boolean | string, sceneView: {key: string, view?: any}, navigationEventData: NavigationHandlerState) => {
             const invalidated = (scope === false && sceneView?.key) || true;
             if (typeof scope === 'string') {

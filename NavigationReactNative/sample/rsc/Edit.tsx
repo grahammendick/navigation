@@ -14,7 +14,7 @@ const Edit = ({id, name}: {id: number, name: string}) => {
         autoCorrect={false}
         onChangeText={setValue}
         style={styles.name} />
-      <Pressable onPress={() => saveName(id, value)}>
+      <Pressable onPress={() => updateName(id, value)}>
         <Text style={styles.text}>Save</Text>
       </Pressable>
       <Pressable onPress={() => setValue(name)}>

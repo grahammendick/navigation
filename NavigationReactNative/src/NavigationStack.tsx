@@ -1,7 +1,7 @@
 import React, { ReactNode, ReactElement, useRef, useState, useContext, useEffect, useMemo, useLayoutEffect } from 'react';
 import { Platform, requireNativeComponent, StyleSheet } from 'react-native';
 import { StateNavigator, Crumb, State, StateContext } from 'navigation';
-import { NavigationContext, TransitionContext, SceneView, useRootViewRegistry } from 'navigation-react';
+import { NavigationContext, TransitionContext, RefetchContext, SceneView, useRootViewRegistry } from 'navigation-react';
 import FragmentContext from './FragmentContext';
 import InsetsContext from './InsetsContext';
 import PopSync from './PopSync';
@@ -21,6 +21,7 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
     const navigationEvent = useContext(NavigationContext);
     const navigationTransition = useContext(TransitionContext);
     const registerRootView = useRootViewRegistry();
+    const {makePrimary} = useContext(RefetchContext);
     const resetLinkStateContext = useRef(null);
     const committedStack = useRef<CommittedStack>({stateNavigator: null, keys: [], refresh: false, counter: 0});
     const [restNavigator, setRestNavigator] = useState<StateNavigator>(null);
@@ -248,7 +249,9 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
                             onWillNavigateBack={onWillNavigateBack}
                             onNavigateToTop={onNavigateToTop}
                             onApplyInsets={onApplyInsets}
-                            onRest={onRest}>
+                            onRest={onRest}
+                            onStartShouldSetResponderCapture={() => { makePrimary?.(); return false; }}
+                            onClickCapture={makePrimary}>
                             <PopSync<{crumb: number, url: string, stateKey: string}>
                                 data={crumbs.concat(nextCrumb || []).map(({url, state: {key: stateKey}}, crumb) => ({crumb, url, stateKey}))}
                                 getKey={({crumb}) => keys[crumb]}>
