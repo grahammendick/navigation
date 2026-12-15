@@ -25,7 +25,7 @@
     "@types/react-dom": "^19",
     "express": "^4.18.2",
     "navigation": "^6.7.0",
-    "navigation-react": "^4.26.0",
+    "navigation-react": "^4.27.0",
     "parcel": "^2.14.1",
     "process": "^0.11.10",
     "react": "^19.1.0",
