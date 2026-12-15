@@ -12,8 +12,8 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
     }
     const stateContext = serverNavigator.stateContext;
     const render = async (app?: any) => {
-        const { url, oldUrl } = body;
-        if ((url && !stateContext.url) || (oldUrl && !stateContext.oldUrl)) throw new Error('Invalid navigation');
+        const { oldUrl } = body;
+        if (!stateContext.url || (oldUrl && !stateContext.oldUrl)) throw new Error('Invalid navigation');
         if (app) {
             return (
                 <NavigationHandler stateNavigator={serverNavigator}>
@@ -21,21 +21,20 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
                 </NavigationHandler>
             );
         }
-        const { sceneViews = {}, rootViews, action, actionId, args, prefetch } = body;
-        let data = null; let invalidate = [] as (string | false | null)[] | true;
-        if (serverNavigator.stateContext === stateContext && (action || actionId)) {
-            const serverAction = action || await loadServerAction(actionId);
+        const { sceneViews = {}, rootViews, action, args, prefetch } = body;
+        let data; let invalidate = [] as (string | false | null)[] | true;
+        if (serverNavigator.stateContext === stateContext && action) {
+            const serverAction = typeof action === 'string' ? await loadServerAction(action) : action;
             const scene = {
                 stateNavigator: serverNavigator,
                 invalidate: (scope?: boolean | string) => {
                     if (invalidate === true) return;
                     if (scope === true) invalidate = true;
-                    else invalidate.push(scope === undefined ? null : scope);
+                    else invalidate.push(scope === undefined || (scope === false && !Object.keys(sceneViews).length) ? null : scope);
                 }
             };
-            data = await serverAction.apply(null, url ? [...args, scene] : args);
+            data = await serverAction.apply(null, [...args, scene]);
         }
-        if (!url) return { data };
         const { state } = serverNavigator.stateContext;
         const navigated = serverNavigator.stateContext !== stateContext;
         if (prefetch && navigated) return { flattenedSceneViews: null };

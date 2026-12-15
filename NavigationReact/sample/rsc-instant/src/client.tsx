@@ -12,12 +12,8 @@ const bundler = {
         import.meta.hot?.on("rsc:update", hmrReload);
         return () => import.meta.hot?.off("rsc:update", hmrReload);
     },
+    setServerCallback
 };
-
-setServerCallback(async (actionId: string, args: any[]) => {
-    const res = await fetchRSC(window.location.href, {body: {actionId, args}});
-    return res.data;
-});
 
 startTransition(() => {
     ReactDOM.hydrateRoot(document, (

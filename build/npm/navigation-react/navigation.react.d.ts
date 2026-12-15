@@ -50,6 +50,10 @@ export var BundlerContext: Context<{
      * Registers a Hot Module Replacement reload listener
      */
     onHmrReload: (hmrReload: () => void) => () => void;
+    /**
+     * Registers the callback for server functions
+     */
+    setServerCallback: (callback: (action: string | ((...args: any[]) => any), args: any[]) => Promise<any>) => void;
 }>;
 
 /**

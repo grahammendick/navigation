@@ -1,11 +1,9 @@
 'use client'
 import * as React from 'react';
-import { useSceneView } from 'navigation-react';
 
 const Edit = ({id, name, updateName}) => {
-  const saveName = useSceneView(updateName);
   return (
-    <form action={saveName}>
+    <form action={updateName}>
       <input type="hidden" name="id" value={id} />
       <input key={id} type="text" name="name" defaultValue={name} autoFocus />
       <button type="submit">Save</button>
