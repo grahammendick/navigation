@@ -22,7 +22,7 @@ const SceneViewInner = ({children, onMount, shown}) => {
 const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback, errorFallback, cache, keys, children}: SceneViewProps & {active: string | string[], ancestors: {key: string, view?: any}[], pending: boolean, rendered: boolean, keys: any, __view?: any}) => {
     const navigationEvent = useNavigationEvent();
     const {nextNavigationEvent} = useContext(TransitionContext);
-    const {state, oldState, stateNavigator: {stateContext, historyManager}} = navigationEvent;
+    const {state, oldState, stateNavigator: {stateContext}} = navigationEvent;
     const {oldUrl, history, crumbs} = stateContext;
     const {deserialize, trigger, getCache, setCache, trackSceneView} = useContext(RefetchContext);
     const shown = useRef(false);
@@ -43,7 +43,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
     const renderedSceneView = useRef(null);
     const renderedUrl = useRef(null);
     const renderedSuspense = useRef(true);
-    const suspense = !rendered || !getShow(oldState?.key) ? !history || (state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length) || !historyManager.refetch || typeof window === 'undefined' || !window.NavigationPrecommitController : renderedSuspense.current;
+    const suspense = !renderedSceneView.current ? !history || (state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length) || typeof window === 'undefined' || !window.NavigationPrecommitController : renderedSuspense.current;
     useEffect(() => {
         renderedSuspense.current = suspense;
     }, [suspense]);
