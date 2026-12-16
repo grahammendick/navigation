@@ -97,7 +97,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         const refresh = state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length;
         const prime = () => {
             const {sceneViews} = intercept;
-            if (history && sceneViews && stateNavigator.historyManager.refetch && window.NavigationPrecommitController) {
+            if (history && sceneViews && window.NavigationPrecommitController) {
                 const oldSceneViews = window.navigation.currentEntry.getState()?.['sceneViews'] || {};
                 const children = {};
                 for (const sceneViewKey in sceneViews) (children[sceneViews[sceneViewKey].parent] ||= []).push(sceneViewKey);
@@ -245,6 +245,13 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             startTransition(() => {
                 setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined, trackable: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
+        },
+        track: (data: any) => {
+            if (typeof window === 'undefined' || !window.navigation?.currentEntry || !data.records) return;
+            if (data !== navigationEvent.data || navigationEvent.intercept?.resume) return;
+            if (data.stateNavigator.stateContext.historyAction === 'none') return;
+            const state = window.navigation.currentEntry.getState() || {};
+            window.navigation.updateCurrentEntry({state: {...state, sceneViews: {...state['sceneViews'], ...data.records}}});
         },
         registerSceneView: ({key, view}: {key: string, view?: any}, active: string | string[]) => {
             rootViews.current[key] = {active, view};
@@ -411,6 +418,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             navigationEvent.intercept?.resume?.();
             if (typeof document !== 'undefined' && document.title === oldTitle && title) document.title = title;
             navigationEvent.intercept = {};
+            refetchControl.track(navigationEvent.data);
         }
     }, [isPending, navigationEvent]);
     useEffect(() => {

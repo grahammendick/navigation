@@ -24,7 +24,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
     const {nextNavigationEvent} = useContext(TransitionContext);
     const {state, oldState, stateNavigator: {stateContext, historyManager}} = navigationEvent;
     const {oldUrl, historyAction, history, crumbs} = stateContext;
-    const {deserialize, trigger, getCache, setCache} = useContext(RefetchContext);
+    const {deserialize, trigger, getCache, setCache, track} = useContext(RefetchContext);
     const shown = useRef(false);
     const {fetchingFn: ancestorFetchingFn} = useContext(SceneViewContext);
     const ancestorFetching = ancestorFetchingFn(navigationEvent);
@@ -106,12 +106,9 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
                                 for (const key of keys.current.data) navigationData[key] = navigationEvent.data[key];
                                 setCache(name, navigationEvent, navigationData, sceneView, sceneViewContext.ancestors.map(({key}) => key));
                             }
-                            if (historyAction === 'none') return;
-                            if (typeof window === 'undefined') return;
-                            if (!sceneView || !navigationEvent['trackable'][name] || !historyManager.refetch || !window.navigation?.currentEntry) return;
-                            const state = window.navigation.currentEntry.getState() || {};
-                            const sceneViews = {...state['sceneViews'], [name]: {parent: ancestors[0]?.key ?? null, keys: keys.current}};
-                            window.navigation.updateCurrentEntry({state: {...state, sceneViews}});
+                            if (!sceneView) return;
+                            (navigationEvent['records'] ||= {})[name] = {parent: ancestors[0]?.key ?? null, keys: keys.current};
+                            track(navigationEvent);
                         }}>{sceneView}</SceneViewInner>
                     </SceneViewContext.Provider>
                 );
