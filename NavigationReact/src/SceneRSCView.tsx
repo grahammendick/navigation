@@ -104,7 +104,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
                                 for (const key of keys.current.data) navigationData[key] = navigationEvent.data[key];
                                 setCache(name, navigationEvent, navigationData, sceneView, sceneViewContext.ancestors.map(({key}) => key));
                             }
-                            if (sceneView) trackSceneView(name, {parent: ancestors[0]?.key ?? null, keys: keys.current}, navigationEvent);
+                            if (sceneView) trackSceneView({key: name, view: __view}, {parent: ancestors[0]?.key ?? null, keys: keys.current}, navigationEvent);
                         }}>{sceneView}</SceneViewInner>
                     </SceneViewContext.Provider>
                 );

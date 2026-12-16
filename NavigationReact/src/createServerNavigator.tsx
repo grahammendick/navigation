@@ -22,14 +22,15 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
             );
         }
         const { sceneViews = {}, rootViews, action, args, prefetch } = body;
-        let data; let invalidate = [] as (string | false | null)[] | true;
+        let data; let invalidate = [] as (string | false | null | string[])[] | true;
         if (serverNavigator.stateContext === stateContext && action) {
             const serverAction = typeof action === 'string' ? await loadServerAction(action) : action;
             const scene = {
                 stateNavigator: serverNavigator,
-                invalidate: (scope?: boolean | string) => {
+                invalidate: (scope?: boolean | string | string[]) => {
                     if (invalidate === true) return;
                     if (scope === true) invalidate = true;
+                    else if (Array.isArray(scope)) invalidate.push(scope);
                     else invalidate.push(scope === undefined || (scope === false && !Object.keys(sceneViews).length) ? null : scope);
                 }
             };
@@ -67,6 +68,23 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
         const SceneView = ServerSceneView as any;
         const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
         const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
+        const rendering = {};
+        if (!action || viewInvalidated) {
+            for (const sceneViewKey in sceneViews) if (sceneViews[sceneViewKey].render) rendering[sceneViewKey] = true;
+        }
+        const invalidatedKeys: string[] = invalidate === true ? [] : [].concat(...invalidate.filter(scope => Array.isArray(scope)));
+        if (invalidatedKeys.length) {
+            const children = {};
+            for (const sceneViewKey in sceneViews) (children[sceneViews[sceneViewKey].parent ?? null] ||= []).push(sceneViewKey);
+            const matchChildren = (parent: string) => {
+                for (const sceneViewKey of children[parent] || []) {
+                    const {keys} = sceneViews[sceneViewKey];
+                    if (!keys || invalidatedKeys.some(key => keys.data.indexOf(key) !== -1)) rendering[sceneViewKey] = true;
+                    else matchChildren(sceneViewKey);
+                }
+            };
+            matchChildren(null);
+        }
         const activeViews = (navigated || sceneInvalidated || prefetch) ? Object.keys(rootViews).reduce((activeRoots, rootKey) => {
             const { active } = rootViews[rootKey];
             const show = active != null && (
@@ -74,14 +92,14 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
             );
             if (show) activeRoots.push(rootKey);
             return activeRoots;
-        }, [] as string[]) : ((!action || viewInvalidated) ? Object.keys(sceneViews) : []);
+        }, [] as string[]) : Object.keys(rendering);
         return {
             data,
             invalidate,
             url: navigated ? serverNavigator.stateContext.url : null,
             historyAction: navigated ? serverNavigator.stateContext.historyAction : null,
             sceneViews: activeViews.reduce((SceneViews: any, activeKey: string) => {
-                const Content = sceneViews[activeKey] ?? rootViews[activeKey].view;
+                const Content = sceneViews[activeKey]?.view ?? rootViews[activeKey].view;
                 SceneViews[activeKey] = (
                     <NavigationHandler stateNavigator={serverNavigator} flattenedSceneViews={flattenedSceneViews}>
                         <SceneView fetching active={[state.key]} name={activeKey}><Content /></SceneView>
