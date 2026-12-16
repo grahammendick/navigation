@@ -1,12 +1,14 @@
 'use client'
-import { useNavigationEvent, RefreshLink } from 'navigation-react';
+import { useNavigationEvent, RefreshLink, useInvalidate } from 'navigation-react';
 
 const Gender = ({children}: any) => {
     const {data, stateNavigator} = useNavigationEvent();
     const {gender, show} = data;
+    const invalidate = useInvalidate();
     return (
         <>
             <RefreshLink navigationData={{show: !show}} includeCurrentData>{`${!show ? 'Show' : 'Hide'} Friends`}</RefreshLink>
+            <a href="#" onClick={e => { e.preventDefault(); invalidate(['gender']); }}>InvG</a> <a href="#" onClick={e => { e.preventDefault(); invalidate(['id']); }}>InvI</a>
             {show && (
                 <div>
                     <label htmlFor="gender">Gender</label>

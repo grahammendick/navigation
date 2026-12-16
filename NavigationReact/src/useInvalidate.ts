@@ -7,6 +7,6 @@ const useInvalidate = () => {
     const {invalidator} = useContext(RefetchContext);
     const {ancestors: [sceneView]} = useContext(SceneViewContext);
     const navigationEvent = useNavigationEvent();
-    return useCallback((scope?: boolean | string) => invalidator(scope, sceneView, navigationEvent), [invalidator, sceneView, navigationEvent]);
+    return useCallback((scope?: boolean | string | string[]) => invalidator(scope, sceneView, navigationEvent), [invalidator, sceneView, navigationEvent]);
 }
 export default useInvalidate;

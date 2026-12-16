@@ -35,7 +35,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
         )
     );
     const cacheIgnorable = navigationEvent['ignoreCache'];
-    const ignoreCache = cacheIgnorable === true || cacheIgnorable === name;
+    const ignoreCache = cacheIgnorable === true || !!cacheIgnorable?.[name];
     if (!navigationEvent['rscCache']) navigationEvent['rscCache'] = {};
     const cachedSceneViews = navigationEvent['rscCache'];
     const hydrating = useSyncExternalStore(useCallback(() => () => {}, []), () => false, () => true);
@@ -52,7 +52,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
         const {nextCrumb: {crumblessUrl}, oldData} = stateContext;
         const refetch = keys.current;
         const cacheIgnorable = navigationEvent['ignoreCache'];
-        const ignoreCache = cacheIgnorable === true || cacheIgnorable === name;
+        const ignoreCache = cacheIgnorable === true || !!cacheIgnorable?.[name];
         if (!getShow(state?.key)) return false;
         if (navigationEvent['rscCache']?.[name] || (rendered && !shown.current)) return true;
         if (!ignoreCache && renderedSceneView.current && renderedUrl.current === crumblessUrl) return false;
