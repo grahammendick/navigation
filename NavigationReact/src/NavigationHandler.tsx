@@ -197,18 +197,13 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         if (actualStateContext !== currentStateContext && actualStateContext !== nextStateContext)
             return !action ? new Promise(() => {}) : res.data;
         const {state: {key}, stateNavigator: {stateContext: {crumbs}}} = nextNavigationEvent.data;
-        const invalidate: (string | false | null | string[])[] | true = res.invalidate || [];
+        const invalidate: string[] = res.invalidate || [];
         const resViewKeys = Object.keys(res.sceneViews || {});
-        const invalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(key) !== -1
-            || ((invalidate.indexOf(false) !== -1 || invalidate.some(scope => Array.isArray(scope))) && resViewKeys.length && resViewKeys.reduce((keys, sceneViewKey) => ({...keys, [sceneViewKey]: true}), {}));
-        if (invalidate === true) {
-            markStale(true, nextNavigationEvent.data);
-            filterPrefetches(() => false);
-        } else if (invalidated || invalidate.length) {
+        const invalidated = invalidate.indexOf(key) !== -1
+            || (!!action && !res.url && !!resViewKeys.length && resViewKeys.reduce((keys, sceneViewKey) => ({...keys, [sceneViewKey]: true}), {}));
+        if (invalidated || invalidate.length) {
             if (invalidated) expireCache(invalidated, crumbs.length);
-            for (const scope of invalidate) {
-                if (typeof scope === 'string') markStale(scope, nextNavigationEvent.data);
-            }
+            for (const scope of invalidate) markStale(scope, nextNavigationEvent.data);
             filterPrefetches(prefetch => (
                 invalidate.indexOf(prefetch.stateKey) === -1 && (!invalidated || prefetch.stateKey !== key)
             ));
@@ -231,8 +226,8 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     }, [setServerCallback, parentNavigationEvent]);
     const refetchControl = useMemo(() => ({
         makePrimary,
-        invalidator: (scope: boolean | string | string[], sceneView: {key: string, view?: any}, navigationEventData: NavigationHandlerState) => {
-            let invalidated: Record<string, boolean> | true = (scope === false && sceneView?.key && {[sceneView.key]: true}) || true;
+        invalidator: (scope: string | string[], navigationEventData: NavigationHandlerState) => {
+            let invalidated: Record<string, boolean> | true = true;
             if (Array.isArray(scope)) {
                 const {rscSceneViews = {}} = navigationEventData;
                 const children = {};
@@ -252,9 +247,6 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
                 filterPrefetches(prefetch => prefetch.stateKey !== scope);
                 markStale(scope, navigationEvent.data);
                 if (scope !== navigationEvent.data.state.key) return;
-            } else if (scope === true) {
-                markStale(true, navigationEvent.data);
-                filterPrefetches(() => false);
             } else {
                 expireCache(invalidated, navigationEventData.stateNavigator.stateContext.crumbs.length);
                 filterPrefetches(prefetch => prefetch.stateKey !== navigationEventData.state.key);

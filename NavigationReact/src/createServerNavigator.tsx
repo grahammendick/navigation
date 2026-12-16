@@ -22,16 +22,14 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
             );
         }
         const { sceneViews = {}, rootViews, action, args, prefetch } = body;
-        let data; let invalidate = [] as (string | false | null | string[])[] | true;
+        let data; const invalidate: string[] = []; const invalidatedKeys: string[] = [];
         if (serverNavigator.stateContext === stateContext && action) {
             const serverAction = typeof action === 'string' ? await loadServerAction(action) : action;
             const scene = {
                 stateNavigator: serverNavigator,
-                invalidate: (scope?: boolean | string | string[]) => {
-                    if (invalidate === true) return;
-                    if (scope === true) invalidate = true;
-                    else if (Array.isArray(scope)) invalidate.push(scope);
-                    else invalidate.push(scope === undefined || (scope === false && !Object.keys(sceneViews).length) ? null : scope);
+                invalidate: (scope?: string | string[]) => {
+                    if (Array.isArray(scope)) invalidatedKeys.push(...scope);
+                    else invalidate.push(scope ?? stateContext.state.key);
                 }
             };
             data = await serverAction.apply(null, [...args, scene]);
@@ -66,13 +64,11 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
             }
         } : null;
         const SceneView = ServerSceneView as any;
-        const sceneInvalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(stateContext.state.key) !== -1;
-        const viewInvalidated = invalidate !== true && invalidate.indexOf(false) !== -1;
+        const sceneInvalidated = invalidate.indexOf(stateContext.state.key) !== -1;
         const rendering = {};
-        if (!action || viewInvalidated) {
+        if (!action) {
             for (const sceneViewKey in sceneViews) if (sceneViews[sceneViewKey].render) rendering[sceneViewKey] = true;
         }
-        const invalidatedKeys: string[] = invalidate === true ? [] : [].concat(...invalidate.filter(scope => Array.isArray(scope)));
         if (invalidatedKeys.length) {
             const children = {};
             for (const sceneViewKey in sceneViews) (children[sceneViews[sceneViewKey].parent ?? null] ||= []).push(sceneViewKey);
