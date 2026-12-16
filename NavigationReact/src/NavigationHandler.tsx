@@ -271,8 +271,9 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             return () => invalidateListeners.current.delete(listener);
         },
         isStale: (crumb: number, stateKey: string) => !!cache.current[crumb]?.stale && cache.current[crumb].stateKey === stateKey,
-        deserialize: async ({key: sceneViewKey, view}: {key: string, view?: any}, navigationEventData: NavigationHandlerState, action: (...args: any[]) => any = null, args: any[] = null) => {
-            if (action) return fetchRSC({[sceneViewKey]: view}, action, args);
+        deserialize: async (sceneView: {key: string, view?: any}, navigationEventData: NavigationHandlerState, action: (...args: any[]) => any = null, args: any[] = null) => {
+            if (action) return fetchRSC({}, action, args);
+            const {key: sceneViewKey, view} = sceneView;
             const {state, data, stateNavigator: {stateContext: {oldUrl}}} = navigationEventData;
             const prefetch = prefetches.current[oldUrl?.split('crumb=').length - 1]?.prefetches.find(({stateKey, navigationData, ready}) => (
                 ready && stateKey === state.key
