@@ -23,8 +23,8 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
     const navigationEvent = useNavigationEvent();
     const {nextNavigationEvent} = useContext(TransitionContext);
     const {state, oldState, stateNavigator: {stateContext, historyManager}} = navigationEvent;
-    const {oldUrl, historyAction, history, crumbs} = stateContext;
-    const {deserialize, trigger, getCache, setCache, track} = useContext(RefetchContext);
+    const {oldUrl, history, crumbs} = stateContext;
+    const {deserialize, trigger, getCache, setCache, trackSceneView} = useContext(RefetchContext);
     const shown = useRef(false);
     const {fetchingFn: ancestorFetchingFn} = useContext(SceneViewContext);
     const ancestorFetching = ancestorFetchingFn(navigationEvent);
@@ -40,8 +40,6 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
     const cachedSceneViews = navigationEvent['rscCache'];
     const hydrating = useSyncExternalStore(useCallback(() => () => {}, []), () => false, () => true);
     if (hydrating && !ignoreCache && !cachedSceneViews[name]) cachedSceneViews[name] = children;
-    if (!navigationEvent['trackable']) navigationEvent['trackable'] = {};
-    if (navigationEvent['uncommitted'] && getShow(state?.key)) navigationEvent['trackable'][name] = true;
     const renderedSceneView = useRef(null);
     const renderedUrl = useRef(null);
     const renderedSuspense = useRef(true);
@@ -106,9 +104,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
                                 for (const key of keys.current.data) navigationData[key] = navigationEvent.data[key];
                                 setCache(name, navigationEvent, navigationData, sceneView, sceneViewContext.ancestors.map(({key}) => key));
                             }
-                            if (!sceneView) return;
-                            (navigationEvent['records'] ||= {})[name] = {parent: ancestors[0]?.key ?? null, keys: keys.current};
-                            track(navigationEvent);
+                            if (sceneView) trackSceneView(name, {parent: ancestors[0]?.key ?? null, keys: keys.current}, navigationEvent);
                         }}>{sceneView}</SceneViewInner>
                     </SceneViewContext.Provider>
                 );

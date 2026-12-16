@@ -9,7 +9,7 @@ import BundlerContext from './BundlerContext.js';
 import LinkUtility from './LinkUtility.js';
 type Intercept = {resume?: () => void, commit?: () => void, signal?: AbortSignal, title?: string, controller?: NavigationPrecommitController, hasUAVisualTransition?: boolean, sceneViews?: any, scrollY?: number, cancelable?: boolean};
 type RSCFetch = {reqViews: Record<string, any>, resolve: (sceneViews: Record<string, any>) => void, resViews: Promise<any>, timeout?: ReturnType<typeof setTimeout>};
-type NavigationHandlerState = { ignoreCache?: boolean | string, rscCache?: any, rscFetching?: any, rscFetch?: RSCFetch, hasUAVisualTransition?: boolean, uncommitted?: boolean, trackable?: any, oldState: State, state: State, data: any, asyncData: any, stateNavigator: StateNavigator & { navigateLink: (...args: [...Parameters<StateNavigator['navigateLink']>, Intercept?]) => void } };
+type NavigationHandlerState = { ignoreCache?: boolean | string, rscCache?: any, rscFetching?: any, rscFetch?: RSCFetch, hasUAVisualTransition?: boolean, rscSceneViews?: Record<string, {parent: string, keys: any}>, oldState: State, state: State, data: any, asyncData: any, stateNavigator: StateNavigator & { navigateLink: (...args: [...Parameters<StateNavigator['navigateLink']>, Intercept?]) => void } };
 
 const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNavigator, children: any}) => {
     const [navigationEvent, setNavigationEvent] = useState<{data: NavigationHandlerState, stateNavigator: StateNavigator, intercept?: Intercept}>();
@@ -129,11 +129,10 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         };
         const rscFetching = oldUrl && !refresh ? prime() : undefined;
         const stale = (cache.current[crumbs.length]?.stale && cache.current[crumbs.length].stateKey === state.key) || (history && crumbs.length > oldUrl?.split('crumb=').length - 1);
-        const nextNavigationEvent = {data: {oldState, state, data, asyncData, stateNavigator: asyncNavigator, rscCache, ignoreCache: !!rscCache || stale, rscFetching, hasUAVisualTransition: intercept.hasUAVisualTransition, uncommitted: !oldUrl}, stateNavigator, intercept};
+        const nextNavigationEvent = {data: {oldState, state, data, asyncData, stateNavigator: asyncNavigator, rscCache, ignoreCache: !!rscCache || stale, rscFetching, hasUAVisualTransition: intercept.hasUAVisualTransition}, stateNavigator, intercept};
         setNavigationEvent(nextNavigationEvent);
         if (intercept.resume && refresh) setNextNavigationEvent(nextNavigationEvent);
         if (typeof window !== 'undefined' && intercept.resume && window.NavigationPrecommitController && fetchServer && historyAction !== 'none' && !history && (!intercept.commit || intercept.controller)) {
-            nextNavigationEvent.data.uncommitted = true;
             if (!intercept.controller) {
                 window.navigation.addEventListener('navigate', e => {
                     if (e.info?.stateContext !== asyncNavigator.stateContext) return;
@@ -215,7 +214,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             nextNavigationEvent.data.stateNavigator.navigateLink(res.url, res.historyAction, false, undefined, stateNavigator.stateContext, nextNavigationEvent.intercept);
         } else if (invalidated) {
             startTransition(() => {
-                setNavigationEvent({data: {...nextNavigationEvent.data, ignoreCache: invalidated, rscCache: res.sceneViews, rscFetching: undefined, rscFetch: undefined, trackable: undefined}, stateNavigator: nextNavigationEvent.stateNavigator});
+                setNavigationEvent({data: {...nextNavigationEvent.data, ignoreCache: invalidated, rscCache: res.sceneViews, rscFetching: undefined, rscFetch: undefined}, stateNavigator: nextNavigationEvent.stateNavigator});
             });
         }
         return !action ? !res.url ? res.sceneViews : new Promise(() => {}) : res.data;
@@ -243,15 +242,16 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
                 if (navigationEventData !== navigationEvent.data) return;
             }
             startTransition(() => {
-                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined, trackable: undefined}, stateNavigator: navigationEvent.stateNavigator});
+                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
         },
-        track: (data: any) => {
-            if (typeof window === 'undefined' || !window.navigation?.currentEntry || !data.records) return;
-            if (data !== navigationEvent.data || navigationEvent.intercept?.resume) return;
-            if (data.stateNavigator.stateContext.historyAction === 'none') return;
+        trackSceneView: (sceneViewKey: string, sceneView: {parent: string, keys: any}, navigationEventData: NavigationHandlerState) => {
+            (navigationEventData.rscSceneViews ||= {})[sceneViewKey] = sceneView;
+            if (typeof window === 'undefined' || !window.navigation?.currentEntry) return;
+            if (navigationEventData !== navigationEvent.data || navigationEvent.intercept?.resume) return;
+            if (navigationEventData.stateNavigator.stateContext.historyAction === 'none') return;
             const state = window.navigation.currentEntry.getState() || {};
-            window.navigation.updateCurrentEntry({state: {...state, sceneViews: {...state['sceneViews'], ...data.records}}});
+            window.navigation.updateCurrentEntry({state: {...state, sceneViews: {...state['sceneViews'], [sceneViewKey]: sceneView}}});
         },
         registerSceneView: ({key, view}: {key: string, view?: any}, active: string | string[]) => {
             rootViews.current[key] = {active, view};
@@ -380,7 +380,6 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     }, [stateNavigator, navigationEvent, raiseNavigationEvent]);
     React.useInsertionEffect?.(() => {
         const commit = navigationEvent.intercept?.commit;
-        if (!isPending) navigationEvent.data.uncommitted = false;
         const {state, stateNavigator: {stateContext: {crumbs}}} = navigationEvent.data;
         if (!isPending && navigationEvent.intercept && state) {
             const stateKeys = [...crumbs.map(crumb => crumb.state.key), state.key];
@@ -418,7 +417,11 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             navigationEvent.intercept?.resume?.();
             if (typeof document !== 'undefined' && document.title === oldTitle && title) document.title = title;
             navigationEvent.intercept = {};
-            refetchControl.track(navigationEvent.data);
+            const {rscSceneViews, stateNavigator: {stateContext: {historyAction}}} = navigationEvent.data;
+            if (typeof window !== 'undefined' && window.navigation?.currentEntry && rscSceneViews && historyAction !== 'none') {
+                const state = window.navigation.currentEntry.getState() || {};
+                window.navigation.updateCurrentEntry({state: {...state, sceneViews: {...state['sceneViews'], ...rscSceneViews}}});
+            }
         }
     }, [isPending, navigationEvent]);
     useEffect(() => {
@@ -464,7 +467,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             markStale(true, navigationEvent.data);
             filterPrefetches(() => false);
             startTransition(() => {
-                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: true, rscCache: undefined, rscFetching: primeRefetch(), rscFetch: undefined, trackable: undefined}, stateNavigator: navigationEvent.stateNavigator});
+                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: true, rscCache: undefined, rscFetching: primeRefetch(), rscFetch: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
         });
         return offHmrReload;
