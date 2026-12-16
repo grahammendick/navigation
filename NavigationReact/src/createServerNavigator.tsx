@@ -22,14 +22,15 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
             );
         }
         const { sceneViews = {}, rootViews, action, args, prefetch } = body;
-        let data; const invalidate: string[] = []; const invalidatedKeys: string[] = [];
+        let data; let sceneInvalidated = false; const invalidate: string[] = []; const invalidatedKeys: string[] = [];
         if (serverNavigator.stateContext === stateContext && action) {
             const serverAction = typeof action === 'string' ? await loadServerAction(action) : action;
             const scene = {
                 stateNavigator: serverNavigator,
                 invalidate: (scope?: string | string[]) => {
                     if (Array.isArray(scope)) invalidatedKeys.push(...scope);
-                    else invalidate.push(scope ?? stateContext.state.key);
+                    else if (scope === undefined || scope === stateContext.state.key) sceneInvalidated = true;
+                    if (typeof scope === 'string') invalidate.push(scope);
                 }
             };
             data = await serverAction.apply(null, [...args, scene]);
@@ -64,7 +65,6 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
             }
         } : null;
         const SceneView = ServerSceneView as any;
-        const sceneInvalidated = invalidate.indexOf(stateContext.state.key) !== -1;
         const rendering = {};
         if (!action) {
             for (const sceneViewKey in sceneViews) if (sceneViews[sceneViewKey].render) rendering[sceneViewKey] = true;

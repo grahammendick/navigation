@@ -199,8 +199,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         const {state: {key}, stateNavigator: {stateContext: {crumbs}}} = nextNavigationEvent.data;
         const invalidate: string[] = res.invalidate || [];
         const resViewKeys = Object.keys(res.sceneViews || {});
-        const invalidated = invalidate.indexOf(key) !== -1
-            || (!!action && !res.url && !!resViewKeys.length && resViewKeys.reduce((keys, sceneViewKey) => ({...keys, [sceneViewKey]: true}), {}));
+        const invalidated = !!action && !res.url && !!resViewKeys.length && resViewKeys.reduce((keys, sceneViewKey) => ({...keys, [sceneViewKey]: true}), {});
         if (invalidated || invalidate.length) {
             if (invalidated) expireCache(invalidated, crumbs.length);
             for (const scope of invalidate) markStale(scope, nextNavigationEvent.data);
