@@ -5,7 +5,7 @@ import { rscStream } from 'rsc-html-stream/client'
 import { BundlerContext, createFetchRSC } from 'navigation-react';
 
 const fetchRSC = createFetchRSC({createFromFetch, createTemporaryReferenceSet, encodeReply});
-const initialPayload = createFromReadableStream<any>(rscStream)
+const initialPayload = await createFromReadableStream<any>(rscStream)
 const bundler = {
     fetchRSC,
     onHmrReload: (hmrReload: () => void) => {
@@ -19,7 +19,7 @@ const bundler = {
 startTransition(() => {
     ReactDOM.hydrateRoot(document, (
         <BundlerContext.Provider value={bundler}>
-            {initialPayload}
+            {initialPayload.app}
         </BundlerContext.Provider>
-    ));
+    ), {formState: initialPayload.formState});
 });

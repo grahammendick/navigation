@@ -27,11 +27,14 @@ const createServerNavigator = (stateNavigator: StateNavigator, url: string | ((f
             data = await action.apply(null, [...args, scene]);
         }
         if (app) {
-            return (
-                <NavigationHandler stateNavigator={serverNavigator}>
-                    {app}
-                </NavigationHandler>
-            );
+            return {
+                app: (
+                    <NavigationHandler stateNavigator={serverNavigator}>
+                        {app}
+                    </NavigationHandler>
+                ),
+                data
+            };
         }
         const { state } = serverNavigator.stateContext;
         const navigated = serverNavigator.stateContext !== stateContext;
