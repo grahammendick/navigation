@@ -3,7 +3,7 @@ import { StateNavigator } from 'navigation';
 import NavigationHandler from './NavigationHandler.server.js';
 import ServerSceneView from './SceneView.server.js';
 
-const createServerNavigator = (stateNavigator: StateNavigator, url: string | ((fluentNavigator: any) => string), body: any = {}, action?: (...args: any[]) => any) => {
+const createServerNavigator = (stateNavigator: StateNavigator, url: string | ((fluentNavigator: any) => string), action?: (...args: any[]) => any, body: any = {}) => {
     const serverNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
     try {
         if (body.oldUrl) serverNavigator.navigateLink(body.oldUrl);

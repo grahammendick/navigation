@@ -26,12 +26,12 @@ const post = async (request: Request) => {
       {temporaryReferences: createTemporaryReferenceSet()}
     );
     const action = typeof body.action === 'string' ? await loadServerAction(body.action) : body.action;
-    const serverNavigator = createServerNavigator(createStateNavigator(), body.url, body, action);
+    const serverNavigator = createServerNavigator(createStateNavigator(), body.url, action, body);
     return new Response(renderToReadableStream(await serverNavigator.render()), {headers: {'Content-type': 'text/x-component'}});
   } else {
     const {pathname, search} = new URL(request.url);
     const action = await decodeAction(await request.formData());
-    const serverNavigator = createServerNavigator(createStateNavigator(), `${pathname}${search}`, undefined, action);
+    const serverNavigator = createServerNavigator(createStateNavigator(), `${pathname}${search}`, action);
     const {url, oldUrl} = serverNavigator.stateContext;
     if (!url) return new Response('Not Found', {status: 404});
     if (oldUrl) return Response.redirect(new URL(url, request.url), 303);
