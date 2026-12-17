@@ -4,5 +4,6 @@ import { getPerson } from './data';
 export default async function updateName(id: number, name: string, scene?: any) {
   const person = await getPerson(id);
   person.name = name;
-  scene.invalidate(true);
+  scene.invalidate(['id']);
+  scene.invalidate('people');
 }

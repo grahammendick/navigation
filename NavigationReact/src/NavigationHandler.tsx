@@ -9,7 +9,7 @@ import BundlerContext from './BundlerContext.js';
 import LinkUtility from './LinkUtility.js';
 type Intercept = {resume?: () => void, commit?: () => void, signal?: AbortSignal, title?: string, controller?: NavigationPrecommitController, hasUAVisualTransition?: boolean, sceneViews?: any, scrollY?: number, cancelable?: boolean};
 type RSCFetch = {reqViews: Record<string, any>, resolve: (sceneViews: Record<string, any>) => void, resViews: Promise<any>, timeout?: ReturnType<typeof setTimeout>};
-type NavigationHandlerState = { ignoreCache?: boolean | string, rscCache?: any, rscFetching?: any, rscFetch?: RSCFetch, hasUAVisualTransition?: boolean, uncommitted?: boolean, trackable?: any, oldState: State, state: State, data: any, asyncData: any, stateNavigator: StateNavigator & { navigateLink: (...args: [...Parameters<StateNavigator['navigateLink']>, Intercept?]) => void } };
+type NavigationHandlerState = { ignoreCache?: boolean | Record<string, boolean>, rscCache?: any, rscFetching?: any, rscFetch?: RSCFetch, hasUAVisualTransition?: boolean, rscSceneViews?: Record<string, {parent: string, keys: any, view?: any}>, oldState: State, state: State, data: any, asyncData: any, stateNavigator: StateNavigator & { navigateLink: (...args: [...Parameters<StateNavigator['navigateLink']>, Intercept?]) => void } };
 
 const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNavigator, children: any}) => {
     const [navigationEvent, setNavigationEvent] = useState<{data: NavigationHandlerState, stateNavigator: StateNavigator, intercept?: Intercept}>();
@@ -26,11 +26,11 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     const prefetches = useRef([]);
     const invalidateListeners = useRef(new Set<(stateContext: StateContext) => void>());
     const ignoreNavigate = useRef(false);
-    const expireCache = (sceneViewKey: string | boolean, crumbs?: number) => {
+    const expireCache = (sceneViewKeys: Record<string, boolean> | true, crumbs?: number) => {
         cache.current.forEach((crumbCache, i) => {
             if (crumbs !== undefined && i !== crumbs) return;
             for (const key in crumbCache.sceneViews) {
-                if (sceneViewKey === true || crumbCache.sceneViews[key].ancestors.has(sceneViewKey)) delete crumbCache.sceneViews[key];
+                if (sceneViewKeys === true || Object.keys(sceneViewKeys).some(sceneViewKey => crumbCache.sceneViews[key].ancestors.has(sceneViewKey))) delete crumbCache.sceneViews[key];
             }
         });
     };
@@ -97,7 +97,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         const refresh = state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length;
         const prime = () => {
             const {sceneViews} = intercept;
-            if (history && sceneViews && stateNavigator.historyManager.refetch && window.NavigationPrecommitController) {
+            if (history && sceneViews && window.NavigationPrecommitController) {
                 const oldSceneViews = window.navigation.currentEntry.getState()?.['sceneViews'] || {};
                 const children = {};
                 for (const sceneViewKey in sceneViews) (children[sceneViews[sceneViewKey].parent] ||= []).push(sceneViewKey);
@@ -129,11 +129,10 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         };
         const rscFetching = oldUrl && !refresh ? prime() : undefined;
         const stale = (cache.current[crumbs.length]?.stale && cache.current[crumbs.length].stateKey === state.key) || (history && crumbs.length > oldUrl?.split('crumb=').length - 1);
-        const nextNavigationEvent = {data: {oldState, state, data, asyncData, stateNavigator: asyncNavigator, rscCache, ignoreCache: !!rscCache || stale, rscFetching, hasUAVisualTransition: intercept.hasUAVisualTransition, uncommitted: !oldUrl}, stateNavigator, intercept};
+        const nextNavigationEvent = {data: {oldState, state, data, asyncData, stateNavigator: asyncNavigator, rscCache, ignoreCache: !!rscCache || stale, rscFetching, hasUAVisualTransition: intercept.hasUAVisualTransition}, stateNavigator, intercept};
         setNavigationEvent(nextNavigationEvent);
         if (intercept.resume && refresh) setNextNavigationEvent(nextNavigationEvent);
         if (typeof window !== 'undefined' && intercept.resume && window.NavigationPrecommitController && fetchServer && historyAction !== 'none' && !history && (!intercept.commit || intercept.controller)) {
-            nextNavigationEvent.data.uncommitted = true;
             if (!intercept.controller) {
                 window.navigation.addEventListener('navigate', e => {
                     if (e.info?.stateContext !== asyncNavigator.stateContext) return;
@@ -171,8 +170,8 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     useEffect(() => {
         if (!parentNavigationEvent.state) delete bundler['rscCaches'];
     }, [bundler, parentNavigationEvent]);
-    const primeRefetch = (sceneViewKey: string | boolean = true) => {
-        if (typeof sceneViewKey === 'string') return {[sceneViewKey]: false};
+    const primeRefetch = (sceneViewKeys: Record<string, boolean> | true = true) => {
+        if (sceneViewKeys !== true) return Object.keys(sceneViewKeys).reduce((rscFetching, sceneViewKey) => ({...rscFetching, [sceneViewKey]: false}), {});
         const {key} = navigationEvent.data.state;
         return Object.keys(rootViews.current).reduce((rscFetching, rootKey) => {
             if (getShow(rootViews.current[rootKey].active, key)) rscFetching[rootKey] = false;
@@ -187,8 +186,10 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         const {url, oldUrl, nextCrumb} = nextStateContext;
         const crumbCache = cache.current[nextStateContext.crumbs.length];
         if (!current && crumbCache?.stateKey === navigationEventData.state.key) crumbCache.stale = false;
+        const reqViews: Record<string, any> = !action ? {} : {...navigationEvent.data.rscSceneViews};
+        for (const sceneViewKey of sceneViewKeys) reqViews[sceneViewKey] = {...reqViews[sceneViewKey], view: sceneViews[sceneViewKey], render: true};
         const res = await fetchServer(historyManager.getHref(nextCrumb.crumblessUrl), {
-            body: {url, oldUrl, sceneViews, rootViews: rootViews.current, action, args},
+            body: {url, oldUrl, sceneViews: reqViews, rootViews: rootViews.current, action, args},
             signal: current ? nextNavigationEvent.intercept?.signal : undefined
         });
         if (!current) return res.sceneViews;
@@ -196,16 +197,12 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         if (actualStateContext !== currentStateContext && actualStateContext !== nextStateContext)
             return !action ? new Promise(() => {}) : res.data;
         const {state: {key}, stateNavigator: {stateContext: {crumbs}}} = nextNavigationEvent.data;
-        const invalidate: (string | false | null)[] | true = res.invalidate || [];
-        const invalidated = invalidate === true || invalidate.indexOf(null) !== -1 || invalidate.indexOf(key) !== -1 || (invalidate.indexOf(false) !== -1 && sceneViewKeys[0]);
-        if (invalidate === true) {
-            markStale(true, nextNavigationEvent.data);
-            filterPrefetches(() => false);
-        } else if (invalidated || invalidate.length) {
+        const invalidate: string[] = res.invalidate || [];
+        const resViewKeys = Object.keys(res.sceneViews || {});
+        const invalidated = !!action && !res.url && !!resViewKeys.length && resViewKeys.reduce((keys, sceneViewKey) => ({...keys, [sceneViewKey]: true}), {});
+        if (invalidated || invalidate.length) {
             if (invalidated) expireCache(invalidated, crumbs.length);
-            for (const scope of invalidate) {
-                if (typeof scope === 'string') markStale(scope, nextNavigationEvent.data);
-            }
+            for (const scope of invalidate) markStale(scope, nextNavigationEvent.data);
             filterPrefetches(prefetch => (
                 invalidate.indexOf(prefetch.stateKey) === -1 && (!invalidated || prefetch.stateKey !== key)
             ));
@@ -215,11 +212,11 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             nextNavigationEvent.data.stateNavigator.navigateLink(res.url, res.historyAction, false, undefined, stateNavigator.stateContext, nextNavigationEvent.intercept);
         } else if (invalidated) {
             startTransition(() => {
-                setNavigationEvent({data: {...nextNavigationEvent.data, ignoreCache: invalidated, rscCache: res.sceneViews, rscFetching: undefined, rscFetch: undefined, trackable: undefined}, stateNavigator: nextNavigationEvent.stateNavigator});
+                setNavigationEvent({data: {...nextNavigationEvent.data, ignoreCache: invalidated, rscCache: res.sceneViews, rscFetching: undefined, rscFetch: undefined}, stateNavigator: nextNavigationEvent.stateNavigator});
             });
         }
         return !action ? !res.url ? res.sceneViews : new Promise(() => {}) : res.data;
-    }, [stateNavigator, nextNavigationEvent, fetchServer]);
+    }, [stateNavigator, navigationEvent, nextNavigationEvent, fetchServer]);
     const serverCallback = useRef(fetchRSC);
     useLayoutEffect(() => { serverCallback.current = fetchRSC; });
     const makePrimary = () => setServerCallback?.((action: string, args: any[]) => serverCallback.current({}, action, args));
@@ -228,23 +225,43 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     }, [setServerCallback, parentNavigationEvent]);
     const refetchControl = useMemo(() => ({
         makePrimary,
-        invalidator: (scope: boolean | string, sceneView: {key: string, view?: any}, navigationEventData: NavigationHandlerState) => {
-            const invalidated = (scope === false && sceneView?.key) || true;
+        invalidator: (scope: string | string[], navigationEventData: NavigationHandlerState) => {
+            let invalidated: Record<string, boolean> | true = true;
+            if (Array.isArray(scope)) {
+                const {rscSceneViews = {}} = navigationEventData;
+                const children = {};
+                for (const sceneViewKey in rscSceneViews) (children[rscSceneViews[sceneViewKey].parent] ||= []).push(sceneViewKey);
+                invalidated = {};
+                const matchChildren = (parent: string) => {
+                    for (const sceneViewKey of children[parent] || []) {
+                        const {keys} = rscSceneViews[sceneViewKey];
+                        if (!keys || scope.some(key => keys.data.indexOf(key) !== -1)) invalidated[sceneViewKey] = true;
+                        else matchChildren(sceneViewKey);
+                    }
+                };
+                matchChildren(null);
+                if (!Object.keys(invalidated).length) return;
+            }
             if (typeof scope === 'string') {
                 filterPrefetches(prefetch => prefetch.stateKey !== scope);
                 markStale(scope, navigationEvent.data);
                 if (scope !== navigationEvent.data.state.key) return;
-            } else if (scope === true) {
-                markStale(true, navigationEvent.data);
-                filterPrefetches(() => false);
             } else {
                 expireCache(invalidated, navigationEventData.stateNavigator.stateContext.crumbs.length);
                 filterPrefetches(prefetch => prefetch.stateKey !== navigationEventData.state.key);
                 if (navigationEventData !== navigationEvent.data) return;
             }
             startTransition(() => {
-                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined, trackable: undefined}, stateNavigator: navigationEvent.stateNavigator});
+                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
+        },
+        trackSceneView: ({key: sceneViewKey, view}: {key: string, view?: any}, sceneView: {parent: string, keys: any}, navigationEventData: NavigationHandlerState) => {
+            (navigationEventData.rscSceneViews ||= {})[sceneViewKey] = {...sceneView, view};
+            if (typeof window === 'undefined' || !window.navigation?.currentEntry) return;
+            if (navigationEventData !== navigationEvent.data || navigationEvent.intercept?.resume) return;
+            if (navigationEventData.stateNavigator.stateContext.historyAction === 'none') return;
+            const state = window.navigation.currentEntry.getState() || {};
+            window.navigation.updateCurrentEntry({state: {...state, sceneViews: {...state['sceneViews'], [sceneViewKey]: sceneView}}});
         },
         registerSceneView: ({key, view}: {key: string, view?: any}, active: string | string[]) => {
             rootViews.current[key] = {active, view};
@@ -254,8 +271,9 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             return () => invalidateListeners.current.delete(listener);
         },
         isStale: (crumb: number, stateKey: string) => !!cache.current[crumb]?.stale && cache.current[crumb].stateKey === stateKey,
-        deserialize: async ({key: sceneViewKey, view}: {key: string, view?: any}, navigationEventData: NavigationHandlerState, action: (...args: any[]) => any = null, args: any[] = null) => {
-            if (action) return fetchRSC({[sceneViewKey]: view}, action, args);
+        deserialize: async (sceneView: {key: string, view?: any}, navigationEventData: NavigationHandlerState, action: (...args: any[]) => any = null, args: any[] = null) => {
+            if (action) return fetchRSC({}, action, args);
+            const {key: sceneViewKey, view} = sceneView;
             const {state, data, stateNavigator: {stateContext: {oldUrl}}} = navigationEventData;
             const prefetch = prefetches.current[oldUrl?.split('crumb=').length - 1]?.prefetches.find(({stateKey, navigationData, ready}) => (
                 ready && stateKey === state.key
@@ -373,7 +391,6 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     }, [stateNavigator, navigationEvent, raiseNavigationEvent]);
     React.useInsertionEffect?.(() => {
         const commit = navigationEvent.intercept?.commit;
-        if (!isPending) navigationEvent.data.uncommitted = false;
         const {state, stateNavigator: {stateContext: {crumbs}}} = navigationEvent.data;
         if (!isPending && navigationEvent.intercept && state) {
             const stateKeys = [...crumbs.map(crumb => crumb.state.key), state.key];
@@ -411,6 +428,13 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             navigationEvent.intercept?.resume?.();
             if (typeof document !== 'undefined' && document.title === oldTitle && title) document.title = title;
             navigationEvent.intercept = {};
+            const {rscSceneViews, stateNavigator: {stateContext: {historyAction}}} = navigationEvent.data;
+            if (typeof window !== 'undefined' && window.navigation?.currentEntry && rscSceneViews && historyAction !== 'none') {
+                const state = window.navigation.currentEntry.getState() || {};
+                const sceneViews = {...state['sceneViews']};
+                for (const sceneViewKey in rscSceneViews) sceneViews[sceneViewKey] = {parent: rscSceneViews[sceneViewKey].parent, keys: rscSceneViews[sceneViewKey].keys};
+                window.navigation.updateCurrentEntry({state: {...state, sceneViews}});
+            }
         }
     }, [isPending, navigationEvent]);
     useEffect(() => {
@@ -456,7 +480,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             markStale(true, navigationEvent.data);
             filterPrefetches(() => false);
             startTransition(() => {
-                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: true, rscCache: undefined, rscFetching: primeRefetch(), rscFetch: undefined, trackable: undefined}, stateNavigator: navigationEvent.stateNavigator});
+                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: true, rscCache: undefined, rscFetching: primeRefetch(), rscFetch: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
         });
         return offHmrReload;

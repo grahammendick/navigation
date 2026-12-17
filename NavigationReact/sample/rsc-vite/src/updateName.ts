@@ -4,5 +4,5 @@ import { getPerson } from './data';
 export default async function updateName(data: FormData, scene?: any) {
 	const person = await getPerson(+`${data.get('id')}`);
 	person.name = `${data.get('name')}`;
-	scene.invalidate();
+	scene.invalidate(['id']);
 }

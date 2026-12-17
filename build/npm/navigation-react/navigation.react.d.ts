@@ -82,7 +82,7 @@ export function useNavigationEvent<NavigationInfo extends { [index: string]: any
 /**
  * The hook for invalidating RSC Views
  */
-export function useInvalidate() : (scope?: boolean | string) => void;
+export function useInvalidate() : (scope?: string | string[]) => void;
 
 /**
  * The hook for prefetching RSC Views for a navigation
@@ -108,9 +108,9 @@ export function usePrefetch<NavigationInfo extends { [index: string]: any } = an
 export function useRootViewRegistry() : (sceneView: {key: string, view?: any}, active: string | string[]) => void;
 
 /**
- * The hook for navigating or invalidating inside a server function
+ * The hook for navigating or invalidating inside a programmatic server function
  */
-export function useSceneView<Payload extends any[], SceneView extends { stateNavigator: StateNavigator, invalidate: (scope?: boolean | string) => void }, Data>(fn: (...args: [...Payload, SceneView]) => Data): (...args: Payload) => Data;
+export function useScene<Payload extends any[], Scene extends { stateNavigator: StateNavigator, invalidate: (scope?: string | string[]) => void }, Data>(fn: (...args: [...Payload, Scene]) => Data): (...args: Payload) => Data;
 
 /**
  * Defines the Navigation Handler Props contract

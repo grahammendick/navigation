@@ -22,9 +22,9 @@ const SceneViewInner = ({children, onMount, shown}) => {
 const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback, errorFallback, cache, keys, children}: SceneViewProps & {active: string | string[], ancestors: {key: string, view?: any}[], pending: boolean, rendered: boolean, keys: any, __view?: any}) => {
     const navigationEvent = useNavigationEvent();
     const {nextNavigationEvent} = useContext(TransitionContext);
-    const {state, oldState, stateNavigator: {stateContext, historyManager}} = navigationEvent;
-    const {oldUrl, historyAction, history, crumbs} = stateContext;
-    const {deserialize, trigger, getCache, setCache} = useContext(RefetchContext);
+    const {state, oldState, stateNavigator: {stateContext}} = navigationEvent;
+    const {oldUrl, history, crumbs} = stateContext;
+    const {deserialize, trigger, getCache, setCache, trackSceneView} = useContext(RefetchContext);
     const shown = useRef(false);
     const {fetchingFn: ancestorFetchingFn} = useContext(SceneViewContext);
     const ancestorFetching = ancestorFetchingFn(navigationEvent);
@@ -35,17 +35,15 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
         )
     );
     const cacheIgnorable = navigationEvent['ignoreCache'];
-    const ignoreCache = cacheIgnorable === true || cacheIgnorable === name;
+    const ignoreCache = cacheIgnorable === true || !!cacheIgnorable?.[name];
     if (!navigationEvent['rscCache']) navigationEvent['rscCache'] = {};
     const cachedSceneViews = navigationEvent['rscCache'];
     const hydrating = useSyncExternalStore(useCallback(() => () => {}, []), () => false, () => true);
     if (hydrating && !ignoreCache && !cachedSceneViews[name]) cachedSceneViews[name] = children;
-    if (!navigationEvent['trackable']) navigationEvent['trackable'] = {};
-    if (navigationEvent['uncommitted'] && getShow(state?.key)) navigationEvent['trackable'][name] = true;
     const renderedSceneView = useRef(null);
     const renderedUrl = useRef(null);
     const renderedSuspense = useRef(true);
-    const suspense = !rendered || !getShow(oldState?.key) ? !history || (state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length) || !historyManager.refetch || typeof window === 'undefined' || !window.NavigationPrecommitController : renderedSuspense.current;
+    const suspense = !renderedSceneView.current ? !history || (state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length) || typeof window === 'undefined' || !window.NavigationPrecommitController : renderedSuspense.current;
     useEffect(() => {
         renderedSuspense.current = suspense;
     }, [suspense]);
@@ -54,7 +52,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
         const {nextCrumb: {crumblessUrl}, oldData} = stateContext;
         const refetch = keys.current;
         const cacheIgnorable = navigationEvent['ignoreCache'];
-        const ignoreCache = cacheIgnorable === true || cacheIgnorable === name;
+        const ignoreCache = cacheIgnorable === true || !!cacheIgnorable?.[name];
         if (!getShow(state?.key)) return false;
         if (navigationEvent['rscCache']?.[name] || (rendered && !shown.current)) return true;
         if (!ignoreCache && renderedSceneView.current && renderedUrl.current === crumblessUrl) return false;
@@ -106,12 +104,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
                                 for (const key of keys.current.data) navigationData[key] = navigationEvent.data[key];
                                 setCache(name, navigationEvent, navigationData, sceneView, sceneViewContext.ancestors.map(({key}) => key));
                             }
-                            if (historyAction === 'none') return;
-                            if (typeof window === 'undefined') return;
-                            if (!sceneView || !navigationEvent['trackable'][name] || !historyManager.refetch || !window.navigation?.currentEntry) return;
-                            const state = window.navigation.currentEntry.getState() || {};
-                            const sceneViews = {...state['sceneViews'], [name]: {parent: ancestors[0]?.key ?? null, keys: keys.current}};
-                            window.navigation.updateCurrentEntry({state: {...state, sceneViews}});
+                            if (sceneView) trackSceneView({key: name, view: __view}, {parent: ancestors[0]?.key ?? null, keys: keys.current}, navigationEvent);
                         }}>{sceneView}</SceneViewInner>
                     </SceneViewContext.Provider>
                 );
