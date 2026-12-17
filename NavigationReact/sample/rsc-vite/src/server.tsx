@@ -1,4 +1,4 @@
-import { renderToReadableStream, createTemporaryReferenceSet, decodeReply, decodeAction, loadServerAction } from '@vitejs/plugin-rsc/rsc';
+import { renderToReadableStream, createTemporaryReferenceSet, decodeReply, decodeAction } from '@vitejs/plugin-rsc/rsc';
 import { createServerNavigator } from 'navigation-react';
 import createStateNavigator from './stateNavigator.ts';
 
@@ -25,8 +25,7 @@ const post = async (request: Request) => {
       contentType?.startsWith('multipart/form-data') ? await request.formData() : await request.text(),
       {temporaryReferences: createTemporaryReferenceSet()}
     );
-    const action = typeof body.action === 'string' ? await loadServerAction(body.action) : body.action;
-    const serverNavigator = createServerNavigator(createStateNavigator(), body.url, action, body);
+    const serverNavigator = createServerNavigator(createStateNavigator(), body.url, body.action, body);
     return new Response(renderToReadableStream(await serverNavigator.render()), {headers: {'Content-type': 'text/x-component'}});
   } else {
     const {pathname, search} = new URL(request.url);
