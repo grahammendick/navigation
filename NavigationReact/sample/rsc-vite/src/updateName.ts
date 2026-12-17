@@ -5,4 +5,5 @@ export default async function updateName(data: FormData, scene?: any) {
 	const person = await getPerson(+`${data.get('id')}`);
 	person.name = `${data.get('name')}`;
 	scene.invalidate(['id']);
+	if (person.name === 'go') scene.stateNavigator.navigate('people');
 }

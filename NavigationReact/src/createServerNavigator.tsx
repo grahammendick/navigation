@@ -3,28 +3,19 @@ import { StateNavigator } from 'navigation';
 import NavigationHandler from './NavigationHandler.server.js';
 import ServerSceneView from './SceneView.server.js';
 
-const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { stateNavigator: StateNavigator, body: any, loadServerAction?: (id: string) => Promise<any> }) => {
+const createServerNavigator = (stateNavigator: StateNavigator, url: string | ((fluentNavigator: any) => string), body: any = {}, action?: (...args: any[]) => any) => {
     const serverNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
     try {
         if (body.oldUrl) serverNavigator.navigateLink(body.oldUrl);
-        if (body.url) serverNavigator.navigateLink(typeof body.url === 'function' ? body.url(serverNavigator.fluent()) : body.url);
+        if (url) serverNavigator.navigateLink(typeof url === 'function' ? url(serverNavigator.fluent()) : url);
     } catch (e) {
     }
     const stateContext = serverNavigator.stateContext;
     const render = async (app?: any) => {
-        const { oldUrl } = body;
+        const { oldUrl, sceneViews = {}, rootViews, args = [], prefetch } = body;
         if (!stateContext.url || (oldUrl && !stateContext.oldUrl)) throw new Error('Invalid navigation');
-        if (app) {
-            return (
-                <NavigationHandler stateNavigator={serverNavigator}>
-                    {app}
-                </NavigationHandler>
-            );
-        }
-        const { sceneViews = {}, rootViews, action, args, prefetch } = body;
         let data; let sceneInvalidated = false; const invalidate: string[] = []; const invalidatedKeys: string[] = [];
         if (serverNavigator.stateContext === stateContext && action) {
-            const serverAction = typeof action === 'string' ? await loadServerAction(action) : action;
             const scene = {
                 stateNavigator: serverNavigator,
                 invalidate: (scope?: string | string[]) => {
@@ -33,7 +24,14 @@ const createServerNavigator = ({ stateNavigator, body, loadServerAction }: { sta
                     if (typeof scope === 'string') invalidate.push(scope);
                 }
             };
-            data = await serverAction.apply(null, [...args, scene]);
+            data = await action.apply(null, [...args, scene]);
+        }
+        if (app) {
+            return (
+                <NavigationHandler stateNavigator={serverNavigator}>
+                    {app}
+                </NavigationHandler>
+            );
         }
         const { state } = serverNavigator.stateContext;
         const navigated = serverNavigator.stateContext !== stateContext;
