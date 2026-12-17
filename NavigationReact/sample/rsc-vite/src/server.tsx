@@ -37,7 +37,7 @@ const post = async (request: Request) => {
     if (oldUrl) return Response.redirect(new URL(url, request.url), 303);
     const App = (await import('./App.tsx')).default;
     const app = await serverNavigator.render(<App url={url} />);
-    if (serverNavigator.stateContext.url !== url) return Response.redirect(new URL(serverNavigator.stateContext.url, request.url), 303);
+    if (serverNavigator.stateContext.oldUrl) return Response.redirect(new URL(serverNavigator.stateContext.url, request.url), 303);
     const rscStream = renderToReadableStream(app);
     const ssrEntryModule = await import.meta.viteRsc.loadModule<typeof import('./server.ssr.tsx')>('ssr', 'index');
     const htmlStream = await ssrEntryModule.renderHTML(rscStream);
