@@ -1,9 +1,12 @@
 'use client'
 import { useActionState } from 'react';
+import { useNavigationEvent } from 'navigation-react';
 import updateName from "./updateName";
 
 const Edit = ({ id, name }: { id: number, name: string }) => {
-  const [message, formAction] = useActionState(updateName, '');
+  const {stateNavigator} = useNavigationEvent();
+  const permalink = stateNavigator.historyManager.getHref(stateNavigator.getNavigationLink('people'));
+  const [message, formAction] = useActionState(updateName, '', permalink);
   return (
     <form action={formAction}>
       <input type="hidden" name="id" value={id} />
