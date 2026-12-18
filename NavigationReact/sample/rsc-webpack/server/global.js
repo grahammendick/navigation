@@ -37,7 +37,7 @@ const React = require('react');
 
 const {renderToPipeableStream} = require('react-dom/server');
 const {createFromNodeStream} = require('react-server-dom-webpack/client');
-const {PassThrough} = require('stream');
+const {PassThrough, Readable} = require('stream');
 
 const app = express();
 
@@ -150,27 +150,38 @@ async function renderApp(req, res, next) {
           'utf8'
         )
       ).main.js;
-      const rscResponse1 = new PassThrough();
-
-      rscResponse.pipe(rscResponse1);
+      const [rscStream1, rscStreamRest] = Readable.toWeb(rscResponse).tee();
+      const [rscStream2, rscStream3] = rscStreamRest.tee();
+      const formStateStream = Readable.fromWeb(rscStream1);
+      const {formState} = await createFromNodeStream(
+        formStateStream,
+        serverConsumerManifest
+      );
+      formStateStream.destroy();
 
       let cachedResult;
       let Root = () => {
         if (!cachedResult) {
           // Read this stream inside the render.
           cachedResult = createFromNodeStream(
-            rscResponse1,
+            Readable.fromWeb(rscStream2),
             serverConsumerManifest
           );
         }
-        return React.use(cachedResult);
+        return React.use(cachedResult).app;
       };
+      const {injectRSCPayload} = await import('rsc-html-stream/server');
       // Render it into HTML by resolving the client components
       res.set('Content-type', 'text/html');
       const {pipe} = renderToPipeableStream(React.createElement(Root), {
         bootstrapScripts: mainJSChunks.map(filename => '/' + filename),
+        formState,
         onShellReady() {
-          pipe(res);
+          const htmlStream = new PassThrough();
+          pipe(htmlStream);
+          Readable.fromWeb(
+            Readable.toWeb(htmlStream).pipeThrough(injectRSCPayload(rscStream3))
+          ).pipe(res);
         },
         onShellError(error) {
           const {pipe: pipeError} = renderToPipeableStream(

@@ -1,8 +1,10 @@
 'use server'
 import { getPerson } from './data.js';
 
-export default async function updateName(data, scene) {
+export default async function updateName(_message, data, scene) {
 	const person = await getPerson(+`${data.get('id')}`);
 	person.name = `${data.get('name')}`;
 	scene.invalidate();
+	if (person.name === 'go') scene.stateNavigator.navigate('people');
+	return `Saved ${person.name}`;
 }
