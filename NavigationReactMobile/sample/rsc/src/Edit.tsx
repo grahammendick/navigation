@@ -1,16 +1,13 @@
 'use client'
-import { useActionState } from 'react';
 import updateName from "./updateName";
 
 const Edit = ({ id, name }: { id: number, name: string }) => {
-  const [message, formAction] = useActionState(updateName, '');
   return (
-    <form action={formAction}>
+    <form action={updateName}>
       <input type="hidden" name="id" value={id} />
       <input key={id} type="text" name="name" defaultValue={name} autoFocus />
       <button type="submit">Save</button>
       <button type="reset">Reset</button>
-      <span id="message">{message}</span>
     </form>
   )
 }
