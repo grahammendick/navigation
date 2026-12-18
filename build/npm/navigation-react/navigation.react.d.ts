@@ -53,7 +53,11 @@ export var BundlerContext: Context<{
     /**
      * Registers the callback for server functions
      */
-    setServerCallback: (callback: (action: string | ((...args: any[]) => any), args: any[]) => Promise<any>) => void;
+    setServerCallback: (callback: (action: string, args: any[]) => Promise<any>) => void;
+    /**
+     * Creates the server reference for the action id
+     */
+    createServerReference: (id: string) => unknown;
 }>;
 
 /**
@@ -133,31 +137,26 @@ export class NavigationHandler extends Component<NavigationHandlerProps> { }
 
 /**
  * Creates the state navigator for a server request
+ * @param stateNavigator The app's state navigator
+ * @param url The url to navigate to
+ * @param action The server action to run
+ * @param body The decoded request body
  */
-export function createServerNavigator<NavigationInfo extends { [index: string]: any } = any, Key extends keyof NavigationInfo = string>(options: {
+export function createServerNavigator<NavigationInfo extends { [index: string]: any } = any, Key extends keyof NavigationInfo = string>(
+    stateNavigator: StateNavigator<NavigationInfo, Key>,
+    url: string | ((fluentNavigator: FluentNavigator<NavigationInfo>) => string),
+    action?: (...args: any[]) => any,
+    body?: { [key: string]: any }
+): StateNavigator<NavigationInfo, Key> & {
     /**
-     * The app's state navigator
+     * Renders the requested scene views
      */
-    stateNavigator: StateNavigator<NavigationInfo, Key>;
-    /**
-     * The decoded request body
-     */
-    body: {
-        /**
-         * The url to navigate to
-         */
-        url?: string | ((fluentNavigator: FluentNavigator<NavigationInfo>) => string);
-        [key: string]: any;
-    };
-    /**
-     * Loads the server action for the action id
-     */
-    loadServerAction?: (actionId: string) => Promise<any>;
-}): StateNavigator<NavigationInfo, Key> & {
+    render(): Promise<any>;
     /**
      * Renders the app
+     * @returns The rendered app and the server action result
      */
-    render(app?: ReactNode): Promise<any>;
+    render(app: ReactNode): Promise<{ app: ReactNode, data: any }>;
 };
 
 /**
