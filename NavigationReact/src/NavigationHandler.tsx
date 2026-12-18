@@ -1,5 +1,5 @@
 'use client'
-import React, { useCallback, useContext, useOptimistic, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
+import React, { useCallback, useContext, useOptimistic, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { StateNavigator, StateContext, State } from 'navigation';
 import NavigationContext from './NavigationContext.js';
 import RefetchContext from './RefetchContext.js';
@@ -160,8 +160,10 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         }
         return nextNavigationEvent;
     }, [stateNavigator, fetchServer]);
+    const hydrating = useSyncExternalStore(useCallback(() => () => {}, []), () => false, () => true);
     if (!navigationEvent) {
         const {data} = raiseNavigationEvent();
+        if (hydrating) data['hydrating'] = true;
         const {url} = data.stateNavigator.stateContext;
         const rscCaches = (parentNavigationEvent.state ? (parentNavigationEvent['rscCache'] ||= {}) : bundler.fetchRSC ? bundler : {})['rscCaches'] ||= {};
         if (rscCaches[url]) data.rscCache = rscCaches[url];
