@@ -194,7 +194,12 @@ export interface HistoryManager {
     /**
      * Gets the current location
      */
-    getCurrentUrl(destination?: NavigationDestination): string;
+    getCurrentUrl(): string;
+    /**
+     * Builds the current location from the url
+     * @param url The url
+     */
+    buildCurrentUrl?(url: string): string;
     /**
      * Gets an Href from the url
      */
@@ -275,7 +280,12 @@ export class HTML5HistoryManager implements HistoryManager {
     /**
      * Gets the current location
      */
-    getCurrentUrl(destination?: NavigationDestination): string;
+    getCurrentUrl(): string;
+    /**
+     * Builds the current location from the url
+     * @param url The url
+     */
+    buildCurrentUrl(url: string): string;
     /**
      * Gets an Href from the url
      */

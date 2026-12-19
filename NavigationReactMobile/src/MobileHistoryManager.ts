@@ -5,12 +5,12 @@ class MobileHistoryManager extends HTML5HistoryManager {
     private onNavigate: (e: NavigateEvent) => void = null;
     private backCrumb: {crumbs: number, url: string} | null = null;
     private hash = false;
-    private buildCurrentUrl: (url: string) => string;
+    private buildCurrentUrlFn: (url: string) => string;
     private rewriteUrl: (url: string) => string | undefined;
 
     constructor(buildCurrentUrl: (url: string) => string, applicationPath?: string) {
         super(applicationPath || '');
-        this.buildCurrentUrl = buildCurrentUrl;
+        this.buildCurrentUrlFn = buildCurrentUrl;
         this.hash = applicationPath === undefined;
     }
 
@@ -150,11 +150,8 @@ class MobileHistoryManager extends HTML5HistoryManager {
         return !this.hash ? super.getUrl(hrefElement) : hrefElement.hash.substring(1);
     }
 
-    getCurrentUrl(destination?: NavigationDestination): string {
-        var url = super.getCurrentUrl(destination);
-        if (this.buildCurrentUrl)
-            url = this.buildCurrentUrl(url);
-        return url;
+    buildCurrentUrl(url: string): string {
+        return this.buildCurrentUrlFn ? this.buildCurrentUrlFn(url) : url;
     }
     
     stop() {

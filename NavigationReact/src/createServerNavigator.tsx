@@ -3,16 +3,16 @@ import { StateNavigator } from 'navigation';
 import NavigationHandler from './NavigationHandler.server.js';
 import ServerSceneView from './SceneView.server.js';
 
-const createServerNavigator = (stateNavigator: StateNavigator, url: string | ((fluentNavigator: any) => string), action?: (...args: any[]) => any, body: any = {}) => {
+const createServerNavigator = (stateNavigator: StateNavigator, url: string, action?: (...args: any[]) => any, body?: any) => {
     const serverNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
     try {
-        if (body.oldUrl) serverNavigator.navigateLink(body.oldUrl);
-        if (url) serverNavigator.navigateLink(typeof url === 'function' ? url(serverNavigator.fluent()) : url);
+        if (body?.oldUrl) serverNavigator.navigateLink(body.oldUrl);
+        serverNavigator.navigateLink(body ? url : (stateNavigator.historyManager.buildCurrentUrl?.(url) ?? url));
     } catch (e) {
     }
     const stateContext = serverNavigator.stateContext;
     const render = async (app?: any) => {
-        const { oldUrl, sceneViews = {}, rootViews, args = [], prefetch } = body;
+        const { oldUrl, sceneViews = {}, rootViews, args = [], prefetch } = body || {};
         if (!stateContext.url || (oldUrl && !stateContext.oldUrl)) throw new Error('Invalid navigation');
         let data; let sceneInvalidated = false; const invalidate: string[] = []; const invalidatedKeys: string[] = [];
         if (serverNavigator.stateContext === stateContext && action) {

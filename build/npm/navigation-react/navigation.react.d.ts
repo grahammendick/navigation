@@ -144,7 +144,7 @@ export class NavigationHandler extends Component<NavigationHandlerProps> { }
  */
 export function createServerNavigator<NavigationInfo extends { [index: string]: any } = any, Key extends keyof NavigationInfo = string>(
     stateNavigator: StateNavigator<NavigationInfo, Key>,
-    url: string | ((fluentNavigator: FluentNavigator<NavigationInfo>) => string),
+    url: string,
     action?: (...args: any[]) => any,
     body?: { [key: string]: any }
 ): StateNavigator<NavigationInfo, Key> & {
