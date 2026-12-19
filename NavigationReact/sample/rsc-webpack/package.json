@@ -54,6 +54,7 @@
     "react-server-dom-webpack": "^19.0.0",
     "resolve": "^1.20.0",
     "resolve-url-loader": "^4.0.0",
+    "rsc-html-stream": "^0.0.5",
     "sass-loader": "^12.3.0",
     "semver": "^7.3.5",
     "source-map-loader": "^3.0.0",

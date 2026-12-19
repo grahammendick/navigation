@@ -1,5 +1,5 @@
 'use client'
-import React, { useContext, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useSyncExternalStore, Suspense } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useMemo, useCallback, Suspense } from 'react';
 import { SceneViewProps } from './Props.js';
 import useNavigationEvent from './useNavigationEvent.js';
 import RefetchContext from './RefetchContext.js';
@@ -38,8 +38,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
     const ignoreCache = cacheIgnorable === true || !!cacheIgnorable?.[name];
     if (!navigationEvent['rscCache']) navigationEvent['rscCache'] = {};
     const cachedSceneViews = navigationEvent['rscCache'];
-    const hydrating = useSyncExternalStore(useCallback(() => () => {}, []), () => false, () => true);
-    if (hydrating && !ignoreCache && !cachedSceneViews[name]) cachedSceneViews[name] = children;
+    if (navigationEvent['hydrating'] && !ignoreCache && !cachedSceneViews[name]) cachedSceneViews[name] = children;
     const renderedSceneView = useRef(null);
     const renderedUrl = useRef(null);
     const renderedSuspense = useRef(true);

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import ReactDOM from 'react-dom/client';
-import { encodeReply, createFromFetch, createTemporaryReferenceSet } from 'react-server-dom-webpack/client';
+import { encodeReply, createFromFetch, createFromReadableStream, createServerReference, createTemporaryReferenceSet } from 'react-server-dom-webpack/client';
+import { rscStream } from 'rsc-html-stream/client';
 import { BundlerContext, createFetchRSC } from 'navigation-react';
 
 let callback;
@@ -12,9 +13,6 @@ const fetchRSC = createFetchRSC({
   encodeReply
 });
 
-const initialPayload = createFromFetch(fetch(window.location.pathname + window.location.search, {
-  headers: {Accept: 'text/x-component'},
-}), {callServer: serverCallback});
 const bundler = {
   fetchRSC,
   onHmrReload: (hmrReload) => {
@@ -25,14 +23,17 @@ const bundler = {
     import.meta.webpackHot?.addStatusHandler(onHmrReload);
     return () => import.meta.webpackHot?.removeStatusHandler(onHmrReload);
   },
-  setServerCallback: (cb) => { callback = cb; }
+  setServerCallback: (cb) => { callback = cb; },
+  createServerReference: (id) => createServerReference(id, serverCallback)
 };
+
+const {app, formState} = await createFromReadableStream(rscStream, {callServer: serverCallback});
 
 React.startTransition(() => {
   ReactDOM.hydrateRoot(document, (
     <BundlerContext.Provider value={bundler}>
-      {initialPayload}
+      {app}
     </BundlerContext.Provider>
-  ));
+  ), {formState});
 });
 

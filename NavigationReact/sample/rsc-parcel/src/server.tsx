@@ -1,8 +1,9 @@
 import express from 'express';
 import { Readable } from 'stream';
-import { renderRequest, renderRSC } from '@parcel/rsc/node';
-import { createTemporaryReferenceSet, decodeReply, loadServerAction } from 'react-server-dom-parcel/server.edge';
+import type { ReadableStream as NodeReadableStream } from 'stream/web';
+import { renderToReadableStream, createTemporaryReferenceSet, decodeReply, decodeAction, decodeFormState } from 'react-server-dom-parcel/server.edge';
 import { createServerNavigator } from 'navigation-react';
+import { renderHTML } from './server.ssr' with {env: 'react-client'};
 import createStateNavigator from './stateNavigator';
 import App from './App';
 
@@ -18,13 +19,16 @@ app.get(['/favicon.ico', '/.well-known/*.json'], (_req, res) => {
 
 app.get('*', async (req, res, next) => {
   try {
-    const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body: {url: req.url}});
+    const serverNavigator = createServerNavigator(createStateNavigator(), req.url);
     if (!serverNavigator.stateContext.url) {
       res.status(404).end();
       return;
     }
     if (serverNavigator.stateContext.oldUrl) return res.redirect(302, serverNavigator.stateContext.url);
-    await renderRequest(req, res, await serverNavigator.render(<App url={serverNavigator.stateContext.url} />), {component: App});
+    const {app} = await serverNavigator.render(<App url={serverNavigator.stateContext.url} />);
+    const htmlStream = await renderHTML(renderToReadableStream({app}), (App as any).bootstrapScript);
+    res.set('Content-Type', 'text/html');
+    Readable.fromWeb(htmlStream as NodeReadableStream).pipe(res);
   } catch (e) {
     next(e);
   }
@@ -32,23 +36,41 @@ app.get('*', async (req, res, next) => {
 
 app.post('*', async (req, res, next) => {
   try {
-    let body = req.body;
-    if (req.headers['content-type'] !== 'application/json') {
-      const request = new Request(`https://${req.get('host')}`, {
-        headers: req.headers as any,
-        method: 'POST',
-        body: Readable.toWeb(req) as ReadableStream,
-        // @ts-ignore
-        duplex: 'half' as any,
-      });
-      body = await decodeReply(
-        !req.headers['content-type']?.startsWith('multipart/form-data') ? await request.text() : await request.formData(),
-        {temporaryReferences: createTemporaryReferenceSet()}
-      );
+    const request = () => new Request(`https://${req.get('host')}`, {
+      headers: req.headers as any,
+      method: 'POST',
+      body: Readable.toWeb(req) as ReadableStream,
+      // @ts-ignore
+      duplex: 'half' as any,
+    });
+    if (req.headers.accept?.includes('text/x-component')) {
+      let body = req.body;
+      if (req.headers['content-type'] !== 'application/json') {
+        body = await decodeReply(
+          !req.headers['content-type']?.startsWith('multipart/form-data') ? await request().text() : await request().formData(),
+          {temporaryReferences: createTemporaryReferenceSet()}
+        );
+      }
+      const serverNavigator = createServerNavigator(createStateNavigator(), body.url, body.action, body);
+      res.set('Content-Type', 'text/x-component');
+      Readable.fromWeb(renderToReadableStream(await serverNavigator.render()) as NodeReadableStream).pipe(res);
+    } else {
+      const formData = await request().formData();
+      const action = await decodeAction(formData);
+      const serverNavigator = createServerNavigator(createStateNavigator(), req.url, action);
+      const {url, oldUrl} = serverNavigator.stateContext;
+      if (!url) {
+        res.status(404).end();
+        return;
+      }
+      if (oldUrl) return res.redirect(303, url);
+      const {app, data} = await serverNavigator.render(<App url={url} />);
+      if (serverNavigator.stateContext.oldUrl) return res.redirect(303, serverNavigator.stateContext.url);
+      const formState = await decodeFormState(data, formData);
+      const htmlStream = await renderHTML(renderToReadableStream({app, formState}), (App as any).bootstrapScript, formState);
+      res.set('Content-Type', 'text/html');
+      Readable.fromWeb(htmlStream as NodeReadableStream).pipe(res);
     }
-    const serverNavigator = createServerNavigator({stateNavigator: createStateNavigator(), body, loadServerAction});
-    res.set('Content-Type', 'text/x-component');
-    renderRSC(await serverNavigator.render()).pipe(res);
   } catch (e) {
     next(e);
   }

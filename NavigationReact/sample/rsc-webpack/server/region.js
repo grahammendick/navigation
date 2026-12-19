@@ -4,7 +4,8 @@ const path = require('path');
 
 const busboy = require('busboy');
 const register = require('react-server-dom-webpack/node-register');
-const { decodeReply, decodeReplyFromBusboy } = require('react-server-dom-webpack/server');
+const { decodeReply, decodeReplyFromBusboy, decodeAction, decodeFormState } = require('react-server-dom-webpack/server');
+const { Readable } = require('stream');
 
 register();
 
@@ -37,6 +38,9 @@ app.use(express.text());
 const {readFile} = require('fs').promises;
 
 const React = require('react');
+
+globalThis.__webpack_require__ = (id) => import(id);
+const serverManifest = new Proxy({}, {get: (_, id) => !id.includes('#') ? {id, chunks: [], async: true} : undefined});
 const stateNavigator = require('../src/stateNavigator.js');
 
 async function getModuleMap() {
@@ -54,7 +58,7 @@ async function getModuleMap() {
 app.get('*', async function (req, res, next) {
   try {
     const {createServerNavigator} = await import('navigation-react');
-    const serverNavigator = createServerNavigator({stateNavigator: stateNavigator.default(), body: {url: req.url}});
+    const serverNavigator = createServerNavigator(stateNavigator.default(), req.url);
     if (!serverNavigator.stateContext.url) return res.status(404).end();
     if (serverNavigator.stateContext.oldUrl) return res.redirect(302, serverNavigator.stateContext.url);
     const m = await import('../src/App.js');
@@ -63,7 +67,8 @@ app.get('*', async function (req, res, next) {
       'react-server-dom-webpack/server'
     );
     const moduleMap = await getModuleMap();
-    const {pipe} = renderToPipeableStream(await serverNavigator.render(React.createElement(App, {url: serverNavigator.stateContext.url})), moduleMap);
+    const {app} = await serverNavigator.render(React.createElement(App, {url: serverNavigator.stateContext.url}));
+    const {pipe} = renderToPipeableStream({app}, moduleMap);
     pipe(res);
   } catch (e) {
     next(e);
@@ -72,27 +77,45 @@ app.get('*', async function (req, res, next) {
 
 app.post('*', async function (req, res, next) {
   try {
-    let body = req.body;
-    if (req.is('multipart/form-data')) {
-      const bb = busboy({headers: req.headers});
-      const reply = decodeReplyFromBusboy(bb);
-      req.pipe(bb);
-      body = await reply;
-    } else if (!req.is('application/json')) {
-      body = await decodeReply(req.body);
-    }
-    const loadServerAction = async (actionId) => {
-      const [filepath, name] = actionId.split('#');
-      return (await import(filepath))[name];
-    };
     const {createServerNavigator} = await import('navigation-react');
-    const serverNavigator = createServerNavigator({stateNavigator: stateNavigator.default(), body, loadServerAction});
     const {renderToPipeableStream} = await import(
       'react-server-dom-webpack/server'
     );
     const moduleMap = await getModuleMap();
-    const {pipe} = renderToPipeableStream(await serverNavigator.render(), moduleMap);
-    pipe(res);
+    if (req.get('Accept')?.includes('text/x-component')) {
+      let body = req.body;
+      if (req.is('multipart/form-data')) {
+        const bb = busboy({headers: req.headers});
+        const reply = decodeReplyFromBusboy(bb, serverManifest);
+        req.pipe(bb);
+        body = await reply;
+      } else if (!req.is('application/json')) {
+        body = await decodeReply(req.body, serverManifest);
+      }
+      const serverNavigator = createServerNavigator(stateNavigator.default(), body.url, body.action, body);
+      const {pipe} = renderToPipeableStream(await serverNavigator.render(), moduleMap);
+      pipe(res);
+    } else {
+      const request = new Request('http://localhost', {
+        method: 'POST',
+        headers: {'Content-Type': req.get('Content-Type')},
+        body: Readable.toWeb(req),
+        duplex: 'half',
+      });
+      const formData = await request.formData();
+      const action = await decodeAction(formData, serverManifest);
+      const serverNavigator = createServerNavigator(stateNavigator.default(), req.url, action);
+      const {url, oldUrl} = serverNavigator.stateContext;
+      if (!url) return res.status(404).end();
+      if (oldUrl) return res.redirect(303, url);
+      const m = await import('../src/App.js');
+      const App = m.default.default || m.default;
+      const {app, data} = await serverNavigator.render(React.createElement(App, {url}));
+      if (serverNavigator.stateContext.oldUrl) return res.redirect(303, serverNavigator.stateContext.url);
+      const formState = await decodeFormState(data, formData, serverManifest);
+      const {pipe} = renderToPipeableStream({app, formState}, moduleMap);
+      pipe(res);
+    }
   } catch (e) {
     next(e);
   }

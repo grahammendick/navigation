@@ -1,5 +1,5 @@
 'use client'
-import React, { useCallback, useContext, useOptimistic, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
+import React, { useCallback, useContext, useOptimistic, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { StateNavigator, StateContext, State } from 'navigation';
 import NavigationContext from './NavigationContext.js';
 import RefetchContext from './RefetchContext.js';
@@ -48,7 +48,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     };
     const bundler = useContext(BundlerContext);
     const parentNavigationEvent = useContext(NavigationContext);
-    const {fetchRSC: fetchServer, onHmrReload, setServerCallback} = bundler;
+    const {fetchRSC: fetchServer, onHmrReload, setServerCallback, createServerReference} = bundler;
     const raiseNavigationEvent = useCallback((stateContext: StateContext = stateNavigator.stateContext, intercept: Intercept = {}, rscCache?: any) => {
         class AsyncStateNavigator extends StateNavigator {
             constructor() {
@@ -160,8 +160,10 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         }
         return nextNavigationEvent;
     }, [stateNavigator, fetchServer]);
+    const hydrating = useSyncExternalStore(useCallback(() => () => {}, []), () => false, () => true);
     if (!navigationEvent) {
         const {data} = raiseNavigationEvent();
+        if (hydrating) data['hydrating'] = true;
         const {url} = data.stateNavigator.stateContext;
         const rscCaches = (parentNavigationEvent.state ? (parentNavigationEvent['rscCache'] ||= {}) : bundler.fetchRSC ? bundler : {})['rscCaches'] ||= {};
         if (rscCaches[url]) data.rscCache = rscCaches[url];
@@ -178,7 +180,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
             return rscFetching;
         }, {});
     };
-    const fetchRSC = useCallback(async (sceneViews: Record<string, any>, action: ((...args: any[]) => any) | string = null, args: any[] = null, navigationEventData: NavigationHandlerState = nextNavigationEvent.data) => {
+    const fetchRSC = useCallback(async (sceneViews: Record<string, any>, action: (...args: any[]) => any = null, args: any[] = null, navigationEventData: NavigationHandlerState = nextNavigationEvent.data) => {
         const sceneViewKeys = Object.keys(sceneViews);
         const current = navigationEventData === nextNavigationEvent.data;
         const currentStateContext = nextNavigationEvent.stateNavigator.stateContext;
@@ -219,10 +221,10 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     }, [stateNavigator, navigationEvent, nextNavigationEvent, fetchServer]);
     const serverCallback = useRef(fetchRSC);
     useLayoutEffect(() => { serverCallback.current = fetchRSC; });
-    const makePrimary = () => setServerCallback?.((action: string, args: any[]) => serverCallback.current({}, action, args));
+    const makePrimary = () => setServerCallback?.((action: string, args: any[]) => serverCallback.current({}, createServerReference(action), args));
     useLayoutEffect(() => {
         if (!parentNavigationEvent.state) makePrimary();
-    }, [setServerCallback, parentNavigationEvent]);
+    }, [setServerCallback, createServerReference, parentNavigationEvent]);
     const refetchControl = useMemo(() => ({
         makePrimary,
         invalidator: (scope: string | string[], navigationEventData: NavigationHandlerState) => {

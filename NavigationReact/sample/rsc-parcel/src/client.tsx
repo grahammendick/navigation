@@ -1,12 +1,11 @@
 'use client-entry';
 import { startTransition } from 'react';
 import ReactDOM from 'react-dom/client';
-import { createFromReadableStream, setServerCallback, createFromFetch, createTemporaryReferenceSet, encodeReply } from 'react-server-dom-parcel/client';
+import { createFromReadableStream, setServerCallback, createServerReference, createFromFetch, createTemporaryReferenceSet, encodeReply } from 'react-server-dom-parcel/client';
 import { rscStream } from 'rsc-html-stream/client';
 import { BundlerContext, createFetchRSC } from 'navigation-react';
 
 const fetchRSC = createFetchRSC({createFromFetch, createTemporaryReferenceSet, encodeReply});
-const initialPayload = createFromReadableStream<any>(rscStream);
 const bundler = {
     fetchRSC,
     onHmrReload: (hmrReload: () => void) => {
@@ -17,13 +16,16 @@ const bundler = {
         window.addEventListener('parcelhmrreload', onHmrReload);
         return () => window.removeEventListener('parcelhmrreload', onHmrReload);
     },
-    setServerCallback
+    setServerCallback,
+    createServerReference: (id: string) => createServerReference(id.substring(0, id.lastIndexOf('#')), id.substring(id.lastIndexOf('#') + 1))
 };
 
-startTransition(() => {
-    ReactDOM.hydrateRoot(document, (
-        <BundlerContext.Provider value={bundler}>
-            {initialPayload}
-        </BundlerContext.Provider>
-    ));
+createFromReadableStream<any>(rscStream).then(({app, formState}) => {
+    startTransition(() => {
+        ReactDOM.hydrateRoot(document, (
+            <BundlerContext.Provider value={bundler}>
+                {app}
+            </BundlerContext.Provider>
+        ), {formState});
+    });
 });

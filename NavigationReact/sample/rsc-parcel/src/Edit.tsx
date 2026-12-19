@@ -1,9 +1,8 @@
 'use client'
-import updateName from "./updateName";
 
-const Edit = ({ id, name }: { id: number, name: string }) => {
+const Edit = ({ id, name, action }: { id: number, name: string, action: any }) => {
   return (
-    <form action={updateName}>
+    <form action={action}>
       <input type="hidden" name="id" value={id} />
       <input key={id} type="text" name="name" defaultValue={name} autoFocus />
       <button type="submit">Save</button>
