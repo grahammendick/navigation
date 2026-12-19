@@ -160,7 +160,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         }
         return nextNavigationEvent;
     }, [stateNavigator, fetchServer]);
-    const hydrating = useSyncExternalStore(useCallback(() => () => {}, []), () => false, () => true);
+    const hydrating = useSyncExternalStore?.(useCallback(() => () => {}, []), () => false, () => true) ?? false;
     if (!navigationEvent) {
         const {data} = raiseNavigationEvent();
         if (hydrating) data['hydrating'] = true;
