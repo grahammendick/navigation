@@ -33,13 +33,13 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
     findScenes();
     const prevScenes = useRef({});
     const allScenes = {...prevScenes.current, ...scenes};
-    const getRootViews = ({props: {stateKey, client, __view, children}}) => {
-        if (!client) return [{key: stateKey, view: __view, active: stateKey}];
+    const getRootViews = ({props: {stateKey, client, __scene, __view, children}}) => {
+        if (__scene ? !client : client === false) return [{key: stateKey, view: __view || children?.type, active: stateKey}];
         const rootViews: {key: string, view?: any, active: string | string[]}[] = [];
         const findRootViews = (elements) => {
             for(const sceneView of React.Children.toArray(elements) as any) {
                 const {name, client, __scene, __view, children} = sceneView.props || {};
-                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name, view: __view, active: stateKey});
+                if (__scene || (sceneView.type === SceneView && client === false)) rootViews.push({key: name, view: __view || children?.type, active: stateKey});
                 else if (children) findRootViews(children);
             }
         }
@@ -173,6 +173,8 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
     )
 }
 
-NavigationStack.Scene = ({stateKey, children}) => <SceneView active={stateKey}>{children}</SceneView>;
+NavigationStack.Scene = ({stateKey, client, children, ...props}) => (
+    client === false ? <SceneView active={stateKey} name={stateKey} {...{client: false, ...props} as any}>{children}</SceneView> : <SceneView active={stateKey}>{children}</SceneView>
+);
 
 export default NavigationStack;

@@ -28,7 +28,8 @@ var items = [
         require('./build/npm/navigation-react-native/package.json')),
     Object.assign({ globals: { navigation: 'Navigation', react: 'React',
             'navigation-react': 'NavigationReact', 'react-native': 'ReactNative',
-            'navigation-react-mobile': 'NavigationReactMobile' } },
+            'navigation-react-mobile': 'NavigationReactMobile' },
+            format: 'es', banner: "'use client';" },
         require('./build/npm/navigation-react-native-web/package.json')),
 ];
 function rollupTask(name, input, file, globals, format, banner) {
