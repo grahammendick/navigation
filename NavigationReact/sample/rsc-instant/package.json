@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@vitejs/plugin-rsc": "0.5.41",
-    "navigation": "^6.7.0",
-    "navigation-react": "^4.27.0",
+    "navigation": "^6.8.0",
+    "navigation-react": "^4.28.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
