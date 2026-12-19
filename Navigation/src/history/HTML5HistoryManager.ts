@@ -73,9 +73,12 @@ class HTML5HistoryManager implements HistoryManager {
         return e.navigationType === 'traverse' && e.canIntercept;
     }
 
-    getCurrentUrl(destination?: NavigationDestination): string {
-        if (destination) return destination.getState()?.navigationLink || this.getUrl(new URL(destination.url));
-        return window.history.state?.navigationLink || window.navigation?.currentEntry.getState()?.navigationLink || this.getUrl(window.location);
+    getCurrentUrl(): string {
+        return this.buildCurrentUrl(window.history.state?.navigationLink || window.navigation?.currentEntry.getState()?.navigationLink || this.getUrl(window.location));
+    }
+
+    buildCurrentUrl(url: string): string {
+        return url;
     }
 
     getHref(url: string): string {

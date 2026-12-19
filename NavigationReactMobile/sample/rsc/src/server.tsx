@@ -8,11 +8,7 @@ export default async function handler(request: Request): Promise<Response> {
 
 const get = async (request: Request) => {
   const {pathname, search} = new URL(request.url);
-  const stateNavigator = createStateNavigator();
-  const serverNavigator = createServerNavigator(stateNavigator, (fluentNavigator) => {
-    const {state, data} = stateNavigator.parseLink<any>(`${pathname}${search}`);
-    return fluentNavigator.navigate('people').navigate(state.key, data).url;
-  });
+  const serverNavigator = createServerNavigator(createStateNavigator(), `${pathname}${search}`);
   if (!serverNavigator.stateContext.url) return new Response('Not Found', {status: 404});
   if (serverNavigator.stateContext.oldUrl) return Response.redirect(new URL(serverNavigator.stateContext.url, request.url), 302);
   const App = (await import('./App.tsx')).default;
@@ -36,11 +32,7 @@ const post = async (request: Request) => {
     const {pathname, search} = new URL(request.url);
     const formData = await request.formData();
     const action = await decodeAction(formData);
-    const stateNavigator = createStateNavigator();
-    const serverNavigator = createServerNavigator(stateNavigator, (fluentNavigator) => {
-      const {state, data} = stateNavigator.parseLink<any>(`${pathname}${search}`);
-      return fluentNavigator.navigate('people').navigate(state.key, data).url;
-    }, action);
+    const serverNavigator = createServerNavigator(createStateNavigator(), `${pathname}${search}`, action);
     const {url, oldUrl} = serverNavigator.stateContext;
     if (!url) return new Response('Not Found', {status: 404});
     if (oldUrl) return Response.redirect(new URL(url, request.url), 303);
