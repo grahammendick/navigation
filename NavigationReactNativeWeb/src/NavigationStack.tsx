@@ -1,3 +1,4 @@
+'use client';
 import React from 'react';
 import { View } from 'react-native';
 import { NavigationMotion, NavigationStack as NavigationMobileStack, Scene, SharedElementMotion } from 'navigation-react-mobile';

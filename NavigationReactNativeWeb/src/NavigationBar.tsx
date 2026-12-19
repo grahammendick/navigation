@@ -1,9 +1,10 @@
+'use client';
 import React, { ReactElement, useRef, useLayoutEffect } from 'react';
 import { View, TouchableOpacity, Image, Text, StyleSheet } from 'react-native';
-import NavigationBarContext from './NavigationBarContext';
-import LeftBar from './LeftBar';
-import RightBar from './RightBar';
-import TitleBar from './TitleBar';
+import NavigationBarContext from './NavigationBarContext.js';
+import LeftBar from './LeftBar.js';
+import RightBar from './RightBar.js';
+import TitleBar from './TitleBar.js';
 
 declare module 'react-native' {
     interface TouchableOpacityProps {

@@ -1,3 +1,4 @@
+'use client';
 import React from 'react';
 import { View, TouchableHighlight, Image, Text } from 'react-native';
 

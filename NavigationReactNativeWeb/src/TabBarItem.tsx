@@ -1,7 +1,8 @@
+'use client';
 import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
-import TabBarItemContext from './TabBarItemContext';
-import Freeze from './Freeze';
+import TabBarItemContext from './TabBarItemContext.js';
+import Freeze from './Freeze.js';
 
 const TabBarItem = ({selected, lazy = false, children}) => {
     const [loaded, setLoaded] = useState(selected || lazy);
