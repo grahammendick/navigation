@@ -4,6 +4,7 @@ import { BundlerContext } from 'navigation-react';
 import { setServerCallback, createServerReference } from './serverCallback';
 import { StyleSheet } from 'react-native';
 import App from './App';
+import createStateNavigator from './stateNavigator';
 
 const origin = (globalThis as any).__NAVIGATION_ORIGIN__ || 'http://localhost:8081';
 const ref = (id: string) => ({id: `${id}?platform=web&env=node`, chunks: [id, ''], async: true});
@@ -26,6 +27,15 @@ const createBundler = (payloads: Record<string, string>) => ({
 });
 
 export async function render(url: string) {
+  const stateNavigator = createStateNavigator();
+  try {
+    stateNavigator.navigateLink(url, 'replace');
+  } catch (e) {
+  }
+  if (!stateNavigator.stateContext.url) return {status: 404};
+  const {state, data} = stateNavigator.stateContext;
+  if (state.key === 'person' && data.id === 1) stateNavigator.refresh({...data, id: 2});
+  if (stateNavigator.stateContext.oldUrl) return {status: 302, location: stateNavigator.historyManager.getHref(stateNavigator.stateContext.url)};
   const payloads: Record<string, string> = {};
   const bundler = createBundler(payloads);
   const stream = await renderToReadableStream(

@@ -46,7 +46,9 @@ http.createServer(async (request, response) => {
   try {
     if (!ssr) await loadSsr();
     const template = await (await fetch(ORIGIN + '/', {headers: {accept: 'text/html'}})).text();
-    const {html, css, cssId, payloads} = await ssr.render(request.url);
+    const {status, location, html, css, cssId, payloads} = await ssr.render(request.url);
+    if (status === 404) { response.writeHead(404); return response.end('Not Found'); }
+    if (status === 302) { response.writeHead(302, {location}); return response.end(); }
     const out = template
       .replace('</head>', `<style id="${cssId}">${css}</style><script>globalThis.__EXPO_ROUTER_HYDRATE__ = true; globalThis.__NAVIGATION_RSC__ = ${JSON.stringify(payloads).replace(/</g, '\\u003c')};</script></head>`)
       .replace('<div id="root"></div>', `<div id="root">${html}</div>`);
