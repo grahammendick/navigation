@@ -3,9 +3,9 @@ import Shell from './Shell';
 import People from './People';
 import Person from './Person';
 
-export default function App({url}: {url?: string}) {
+export default function App() {
   return (
-    <Shell url={url}>
+    <Shell>
       <NavigationStack>
         <Scene stateKey="people" client={false}>
           <People />

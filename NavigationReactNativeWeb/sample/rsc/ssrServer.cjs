@@ -50,7 +50,7 @@ http.createServer(async (request, response) => {
     if (status === 404) { response.writeHead(404); return response.end('Not Found'); }
     if (status === 302) { response.writeHead(302, {location}); return response.end(); }
     const out = template
-      .replace('</head>', `<style id="${cssId}">${css}</style><script>globalThis.__EXPO_ROUTER_HYDRATE__ = true; globalThis.rscStream = new Response(${JSON.stringify(rsc).replace(/</g, '\\u003c')}).body;</script></head>`)
+      .replace('</head>', `<style id="${cssId}">${css}</style><script>globalThis.rscStream = new Response(${JSON.stringify(rsc).replace(/</g, '\\u003c')}).body;</script></head>`)
       .replace('<div id="root"></div>', `<div id="root">${html}</div>`);
     response.writeHead(200, {'content-type': 'text/html'}); response.end(out);
   } catch (e) {
