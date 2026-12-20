@@ -23,4 +23,5 @@ import useNavigated from './useNavigated';
 import useUnloading from './useUnloading';
 import useUnloaded from './useUnloaded';
 const Scene = NavigationStack.Scene;
-export { NavigationStack, Scene, NavigationBar, LeftBar, RightBar, BarButton, TitleBar, SearchBar, TabBar, TabBarItem, TabBarItemContext, SharedElement, BackHandlerContext, ModalBackHandler, CoordinatorLayout, CollapsingBar, ActionBar, StatusBar, Sheet, BottomSheet, Drawer, FloatingActionButton, useNavigating, useNavigated, useUnloading, useUnloaded };
+const HistoryManager = undefined;
+export { NavigationStack, Scene, HistoryManager, NavigationBar, LeftBar, RightBar, BarButton, TitleBar, SearchBar, TabBar, TabBarItem, TabBarItemContext, SharedElement, BackHandlerContext, ModalBackHandler, CoordinatorLayout, CollapsingBar, ActionBar, StatusBar, Sheet, BottomSheet, Drawer, FloatingActionButton, useNavigating, useNavigated, useUnloading, useUnloaded };

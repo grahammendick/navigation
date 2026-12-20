@@ -74,7 +74,8 @@ var cleanPackage = () => {
         './build/npm/navigation-react-native/**/Native*Module.js',
         './build/npm/navigation-react-native/**/*NativeComponent.js',
         './build/npm/navigation-react-native/react-native.config.js',
-        './build/npm/navigation-react-native/setup-jest.js'
+        './build/npm/navigation-react-native/setup-jest.js',
+        './build/npm/navigation-react-native/navigation.react.native.server.js'
     ]);
 };
 var packageNative = () => {
@@ -85,7 +86,8 @@ var packageNative = () => {
         './NavigationReactNative/src/**/Native*Module.js',
         './NavigationReactNative/src/**/*NativeComponent.js',
         './NavigationReactNative/src/react-native.config.js',
-        './NavigationReactNative/src/setup-jest.js'
+        './NavigationReactNative/src/setup-jest.js',
+        './NavigationReactNative/src/navigation.react.native.server.js'
     ], {base: './NavigationReactNative/src'})
         .pipe(dest('./build/npm/navigation-react-native'));
 };
@@ -104,7 +106,7 @@ var itemTasks = items.reduce((tasks, item) => {
     var { globals = {}, format = 'cjs', banner } = item;
     tasks.buildTasks.push(
         nameFunc(() => buildTask(name, tsFrom, jsTo, globals, item), 'build' + name));
-    if (!item.exports) {
+    if (!item.exports || item.format) {
         tasks.packageTasks.push(
             nameFunc(() => rollupTask(name, tsFrom, jsPackageTo, globals, format, banner), 'package' + name)
         );
