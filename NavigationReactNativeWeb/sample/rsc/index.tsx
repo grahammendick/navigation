@@ -28,6 +28,6 @@ const bundler = {
 
 registerRootComponent(() => (
   <BundlerContext.Provider value={bundler}>
-    <App url={process.env.EXPO_OS === 'web' ? location.pathname + location.search : undefined} />
+    <App url={process.env.EXPO_OS === 'web' ? (globalThis as any).__NAVIGATION_LINK__ || location.pathname + location.search : undefined} />
   </BundlerContext.Provider>
 ));

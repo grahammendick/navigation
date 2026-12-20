@@ -29,7 +29,7 @@ const createBundler = (payloads: Record<string, string>) => ({
 export async function render(url: string) {
   const stateNavigator = createStateNavigator();
   try {
-    stateNavigator.navigateLink(url, 'replace');
+    stateNavigator.navigateLink(stateNavigator.historyManager.buildCurrentUrl?.(url) ?? url);
   } catch (e) {
   }
   if (!stateNavigator.stateContext.url) return {status: 404};
@@ -40,12 +40,12 @@ export async function render(url: string) {
   const bundler = createBundler(payloads);
   const stream = await renderToReadableStream(
     <BundlerContext.Provider value={bundler}>
-      <App url={url} />
+      <App url={stateNavigator.stateContext.url} />
     </BundlerContext.Provider>,
     {onError: (e: any) => console.log('SSR onError', e?.stack?.split('\n').slice(0, 6).join('\n') || e)}
   );
   await stream.allReady;
   const html = await new Response(stream).text();
   const sheet = (StyleSheet as any).getSheet();
-  return {html, css: sheet.textContent, cssId: sheet.id, payloads};
+  return {html, css: sheet.textContent, cssId: sheet.id, payloads, url: stateNavigator.stateContext.url};
 }
