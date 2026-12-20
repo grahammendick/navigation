@@ -1,6 +1,6 @@
 import { Component, Context, ReactNode, ReactElement } from 'react';
 import { BackHandler, ImageRequireSource, ImageURISource, NativeSyntheticEvent, StyleProp, ViewStyle, TransformsStyle, ColorValue } from 'react-native';
-import { Crumb, State, StateContext } from 'navigation';
+import { Crumb, State, StateContext, HistoryManager as NavigationHistoryManager } from 'navigation';
 import { SFSymbolURISource } from './sf-symbol';
 
 declare global {
@@ -186,6 +186,13 @@ export class NavigationStack extends Component<NavigationStackProps> { }
  * Configures the Scene for a State
  */
 export class Scene<NavigationInfo extends { [index: string]: any } = any> extends Component<SceneProps<NavigationInfo>> {}
+
+/**
+ * The stack's history manager. Produces friendly Urls on the web and is
+ * undefined on native
+ */
+export var HistoryManager: (new (buildCurrentUrl?: ((url: string) => string) | null,
+    applicationPath?: string) => NavigationHistoryManager) | undefined;
 
 /**
  * Defines the Navigation Bar Props contract
