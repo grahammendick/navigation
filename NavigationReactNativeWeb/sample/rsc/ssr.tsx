@@ -1,3 +1,4 @@
+import { use } from 'react';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { createFromReadableStream, encodeReply } from 'react-server-dom-webpack/client';
 import { BundlerContext } from 'navigation-react';
@@ -41,15 +42,21 @@ export async function render(url: string) {
   const res = await fetch(`${origin}/_flight/web/ACTION_./server.tsx/renderApp.txt`, {
     method: 'POST', body: await encodeReply([url]) as any, headers: {accept: 'text/x-component', 'expo-platform': 'web'}
   });
-  const appPayload: any = await createFromReadableStream(res.body!, {serverConsumerManifest: {moduleMap, serverModuleMap: null, moduleLoading: null}});
+  const [rscStream1, rscStream2] = res.body!.tee();
+  let payload: Promise<any>;
+  function SsrRoot() {
+    payload ??= createFromReadableStream(rscStream1, {serverConsumerManifest: {moduleMap, serverModuleMap: null, moduleLoading: null}});
+    return use(payload)._value.app;
+  }
+  const rscText = new Response(rscStream2).text();
   const stream = await renderToReadableStream(
     <BundlerContext.Provider value={bundler}>
-      {appPayload._value}
+      <SsrRoot />
     </BundlerContext.Provider>,
     {onError: (e: any) => console.log('SSR onError', e?.stack?.split('\n').slice(0, 6).join('\n') || e)}
   );
   await stream.allReady;
   const html = await new Response(stream).text();
   const sheet = (StyleSheet as any).getSheet();
-  return {html, css: sheet.textContent, cssId: sheet.id, payloads, url: stateNavigator.stateContext.url};
+  return {html, css: sheet.textContent, cssId: sheet.id, payloads, url: stateNavigator.stateContext.url, rsc: await rscText};
 }

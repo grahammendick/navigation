@@ -6,7 +6,7 @@ import App from './App';
 export async function renderApp(url: string) {
   const serverNavigator = createServerNavigator(createStateNavigator(), url);
   const {app} = await serverNavigator.render(<App url={serverNavigator.stateContext.url} />);
-  return app;
+  return {app};
 }
 
 export async function renderSceneViews(body: any) {
