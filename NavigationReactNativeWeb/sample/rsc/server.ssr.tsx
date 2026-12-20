@@ -7,7 +7,7 @@ const origin = (globalThis as any).__NAVIGATION_ORIGIN__ || 'http://localhost:80
 const ref = (id: string) => ({id: `${id}?platform=web&env=node`, chunks: [id, ''], async: true});
 const moduleMap = new Proxy({}, {get: (_, id: string) => new Proxy({}, {get: (_, name: string) => ({...ref(id), name})})});
 
-export async function renderHTML(url: string, bootstrapScript: string) {
+export async function renderHTML(url: string) {
   const res = await fetch(`${origin}/_flight/web/ACTION_./server.tsx/renderApp.txt`, {
     method: 'POST', body: await encodeReply([url]) as any, headers: {accept: 'text/x-component', 'expo-platform': 'web'}
   });
@@ -16,6 +16,8 @@ export async function renderHTML(url: string, bootstrapScript: string) {
   const rscText = new Response(rscStream2).text();
   const {status, location} = (await payload)._value;
   if (status) return {status, location};
+  const template = await (await fetch(`${origin}/`, {headers: {accept: 'text/html'}})).text();
+  const bootstrapScript = template.match(/<script src="([^"]+)"/)![1];
   function SsrRoot() {
     return use(payload)._value.app;
   }
@@ -26,5 +28,6 @@ export async function renderHTML(url: string, bootstrapScript: string) {
   await stream.allReady;
   const html = await new Response(stream).text();
   const sheet = (StyleSheet as any).getSheet();
-  return {html, css: sheet.textContent, cssId: sheet.id, rsc: await rscText};
+  const rsc = JSON.stringify(await rscText).replace(/</g, '\\u003c');
+  return {html: html.replace('</head>', `<style id="${sheet.id}">${sheet.textContent}</style><script>globalThis.rscStream = new Response(${rsc}).body;</script></head>`)};
 }
