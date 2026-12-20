@@ -38,9 +38,13 @@ export async function render(url: string) {
   if (stateNavigator.stateContext.oldUrl) return {status: 302, location: stateNavigator.historyManager.getHref(stateNavigator.stateContext.url)};
   const payloads: Record<string, string> = {};
   const bundler = createBundler(payloads);
+  const res = await fetch(`${origin}/_flight/web/ACTION_./server.tsx/renderApp.txt`, {
+    method: 'POST', body: await encodeReply([url]) as any, headers: {accept: 'text/x-component', 'expo-platform': 'web'}
+  });
+  const appPayload: any = await createFromReadableStream(res.body!, {serverConsumerManifest: {moduleMap, serverModuleMap: null, moduleLoading: null}});
   const stream = await renderToReadableStream(
     <BundlerContext.Provider value={bundler}>
-      <App url={stateNavigator.stateContext.url} />
+      {appPayload._value}
     </BundlerContext.Provider>,
     {onError: (e: any) => console.log('SSR onError', e?.stack?.split('\n').slice(0, 6).join('\n') || e)}
   );
