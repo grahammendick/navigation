@@ -7,7 +7,7 @@ const Q = 'platform=web&dev=false&minify=true&lazy=false&transform.environment=n
 const file = id => path.join(OUT, 'chunks', id.replace(/[\/\\]/g, '__') + '.js');
 (async () => {
   fs.mkdirSync(path.join(OUT, 'chunks'), {recursive: true});
-  const res = await fetch(`${METRO}/ssr.bundle?${Q}&modulesOnly=false&runModule=true`);
+  const res = await fetch(`${METRO}/server.ssr.bundle?${Q}&modulesOnly=false&runModule=true`);
   if (res.status !== 200) throw new Error('ssr ' + res.status);
   fs.writeFileSync(path.join(OUT, 'ssr.js'), (await res.text()).replace(/\n\/\/# sourceMappingURL=.*$/, ''));
   const manifest = require(path.join(SAMPLE, 'dist/server/_expo/rsc/web/ssr-manifest.js'));

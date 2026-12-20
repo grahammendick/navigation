@@ -26,12 +26,12 @@ globalThis.__webpack_chunk_load__ = async id => {
 globalThis.__webpack_require__ = id => globalThis.__r(id);
 let ssr;
 const loadSsr = async () => {
-  if (PROD) { evalBundle(fs.readFileSync(path.join(SSR_DIR, 'ssr.js'), 'utf8')); ssr = globalThis.__r('ssr.tsx?platform=web&env=node'); return; }
-  const res = await fetch(`${ORIGIN}/ssr.bundle?${Q}&modulesOnly=false&runModule=true`);
+  if (PROD) { evalBundle(fs.readFileSync(path.join(SSR_DIR, 'ssr.js'), 'utf8')); ssr = globalThis.__r('server.ssr.tsx?platform=web&env=node'); return; }
+  const res = await fetch(`${ORIGIN}/server.ssr.bundle?${Q}&modulesOnly=false&runModule=true`);
   const src = await res.text();
   if (res.status !== 200) throw new Error('ssr bundle ' + res.status + ' ' + src.slice(0, 500));
   evalBundle(src);
-  ssr = globalThis.__r('ssr.tsx?platform=web&env=node');
+  ssr = globalThis.__r('server.ssr.tsx?platform=web&env=node');
 };
 const proxy = (request, response) => {
   const r = http.request(ORIGIN + request.url, {method: request.method, headers: request.headers}, res => {
@@ -46,7 +46,7 @@ http.createServer(async (request, response) => {
   try {
     if (!ssr) await loadSsr();
     const template = await (await fetch(ORIGIN + '/', {headers: {accept: 'text/html'}})).text();
-    const {status, location, html, css, cssId, rsc} = await ssr.render(request.url);
+    const {status, location, html, css, cssId, rsc} = await ssr.renderHTML(request.url);
     if (status === 404) { response.writeHead(404); return response.end('Not Found'); }
     if (status === 302) { response.writeHead(302, {location}); return response.end(); }
     const out = template
