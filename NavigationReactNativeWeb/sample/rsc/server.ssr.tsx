@@ -17,17 +17,16 @@ export async function renderHTML(url: string) {
   const {status, location} = (await payload)._value;
   if (status) return {status, location};
   const template = await (await fetch(`${origin}/`, {headers: {accept: 'text/html'}})).text();
-  const bootstrapScript = template.match(/<script src="([^"]+)"/)![1];
+  const scripts = template.match(/<script src="[^"]+"[^>]*><\/script>/g)!.join('');
   function SsrRoot() {
     return use(payload)._value.app;
   }
   const stream = await renderToReadableStream(<SsrRoot />, {
-    bootstrapScripts: [bootstrapScript],
     onError: (e: any) => console.log('SSR onError', e?.stack?.split('\n').slice(0, 6).join('\n') || e)
   });
   await stream.allReady;
   const html = await new Response(stream).text();
   const sheet = (StyleSheet as any).getSheet();
   const rsc = JSON.stringify(await rscText).replace(/</g, '\\u003c');
-  return {html: html.replace('</head>', `<style id="${sheet.id}">${sheet.textContent}</style><script>globalThis.rscStream = new Response(${rsc}).body;</script></head>`)};
+  return {html: html.replace('</head>', `<style id="${sheet.id}">${sheet.textContent}</style><script>globalThis.rscStream = new Response(${rsc}).body;</script>${scripts}</head>`)};
 }
