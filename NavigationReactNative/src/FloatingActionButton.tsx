@@ -1,3 +1,4 @@
+'use client';
 import React from "react";
 import { Image, Platform, requireNativeComponent, Animated, StyleSheet } from "react-native";
 

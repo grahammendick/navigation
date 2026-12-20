@@ -1,7 +1,8 @@
+'use client';
 import React from 'react';
 import { requireNativeComponent, Platform, StyleSheet, View, I18nManager , UIManager, NativeModules } from 'react-native';
-import BackButton from './BackButton';
-import InsetsContext from './InsetsContext';
+import BackButton from './BackButton.js';
+import InsetsContext from './InsetsContext.js';
 
 class TabBar extends React.Component<any, any> {
     private ref: React.RefObject<View>;

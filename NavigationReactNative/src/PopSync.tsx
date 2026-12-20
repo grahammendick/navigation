@@ -1,3 +1,4 @@
+'use client';
 import * as React from 'react';
 import { Platform } from 'react-native';
 type PopSyncProps<T> = {data: T[], getKey: any, children: (items: {key: string, data: T}[], popNative: (key: string) => void) => React.ReactElement<any>[]};

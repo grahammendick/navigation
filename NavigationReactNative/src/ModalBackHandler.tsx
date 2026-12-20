@@ -1,7 +1,8 @@
+'use client';
 import React from 'react';
 import { Platform } from 'react-native';
-import BackHandlerContext from './BackHandlerContext';
-import createBackHandler from './createBackHandler';
+import BackHandlerContext from './BackHandlerContext.js';
+import createBackHandler from './createBackHandler.js';
 
 class ModalBackHandler extends React.Component<any> {
     private backHandler: any;

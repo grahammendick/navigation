@@ -1,7 +1,8 @@
+'use client';
 import React, { cloneElement, ReactElement, useContext } from 'react';
 import { Platform, Image, requireNativeComponent, NativeModules } from 'react-native';
 import { NavigationContext } from 'navigation-react';
-import SearchBar from './SearchBar';
+import SearchBar from './SearchBar.js';
 
 const BottomAppBar = ({ navigationImage, overflowImage, onNavigationPress, children, style, ...props }: any) => {
     const navigationEvent = useContext(NavigationContext);

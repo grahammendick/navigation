@@ -1,3 +1,4 @@
+'use client';
 import React, {useState} from 'react';
 import { requireNativeComponent, Platform, StyleSheet, UIManager, NativeModules } from 'react-native';
 

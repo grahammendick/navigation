@@ -1,5 +1,6 @@
+'use client';
 import { useContext, useEffect } from 'react';
-import BackHandlerContext from './BackHandlerContext';
+import BackHandlerContext from './BackHandlerContext.js';
 
 const BackButton = ({onPress}: {onPress: () => boolean}) => {
   const backHandler = useContext(BackHandlerContext);

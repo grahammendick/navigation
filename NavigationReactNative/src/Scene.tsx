@@ -1,9 +1,10 @@
+'use client';
 import React, { ReactNode, Activity } from 'react';
 import { requireNativeComponent, StyleSheet } from 'react-native';
 import { StateNavigator, State } from 'navigation';
 import { NavigationContext, TransitionContext, RefetchContext, NavigationEvent } from 'navigation-react';
-import BackButton from './BackButton';
-import OverlapContext from './OverlapContext';
+import BackButton from './BackButton.js';
+import OverlapContext from './OverlapContext.js';
 type SceneProps = { crumb: number, url: string, sceneKey: string, rest: boolean, renderScene: (state: State, data: any) => ReactNode, customAnimation: boolean, crumbStyle: any, unmountStyle: any, hidesTabBar: any, backgroundColor: any, landscape: any, title: (state: State, data: any) => string, popped: (key: string) => void, primeRefetch: () => any, navigationEvent: NavigationEvent, navigationTransition: {navigationEvent: NavigationEvent, nextNavigationEvent: NavigationEvent}, refetchControl: any };
 type SceneState = { navigationEvent: NavigationEvent, navigationTransition: {navigationEvent: NavigationEvent, nextNavigationEvent: NavigationEvent}, peekNavigationEvent: NavigationEvent, stale: boolean };
 

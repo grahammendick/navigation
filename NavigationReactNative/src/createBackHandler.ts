@@ -1,3 +1,4 @@
+'use client';
 var createBackHandler = () => {
     var listeners = [];
     var addEventListener = (eventName, handler) => {

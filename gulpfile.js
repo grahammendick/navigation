@@ -24,7 +24,7 @@ var items = [
         require('./build/npm/navigation-react-mobile/package.json')),
     Object.assign({ globals: { navigation: 'Navigation', react: 'React',
             'navigation-react': 'NavigationReact', 'react-native': 'ReactNative' },
-            format: 'es', banner: "'use client';" },
+            cjs: false },
         require('./build/npm/navigation-react-native/package.json')),
     Object.assign({ globals: { navigation: 'Navigation', react: 'React',
             'navigation-react': 'NavigationReact', 'react-native': 'ReactNative',
@@ -75,7 +75,7 @@ var cleanPackage = () => {
         './build/npm/navigation-react-native/**/*NativeComponent.js',
         './build/npm/navigation-react-native/react-native.config.js',
         './build/npm/navigation-react-native/setup-jest.js',
-        './build/npm/navigation-react-native/navigation.react.native.server.js'
+        './build/npm/navigation-react-native/*.js'
     ]);
 };
 var packageNative = () => {
@@ -86,8 +86,7 @@ var packageNative = () => {
         './NavigationReactNative/src/**/Native*Module.js',
         './NavigationReactNative/src/**/*NativeComponent.js',
         './NavigationReactNative/src/react-native.config.js',
-        './NavigationReactNative/src/setup-jest.js',
-        './NavigationReactNative/src/navigation.react.native.server.js'
+        './NavigationReactNative/src/setup-jest.js'
     ], {base: './NavigationReactNative/src'})
         .pipe(dest('./build/npm/navigation-react-native'));
 };
@@ -106,7 +105,7 @@ var itemTasks = items.reduce((tasks, item) => {
     var { globals = {}, format = 'cjs', banner } = item;
     tasks.buildTasks.push(
         nameFunc(() => buildTask(name, tsFrom, jsTo, globals, item), 'build' + name));
-    if (!item.exports || item.format) {
+    if (!item.exports) {
         tasks.packageTasks.push(
             nameFunc(() => rollupTask(name, tsFrom, jsPackageTo, globals, format, banner), 'package' + name)
         );
@@ -120,13 +119,15 @@ var itemTasks = items.reduce((tasks, item) => {
                     .pipe(dest(`./build/npm/${packageName}`))
             ), 'packageEsm' + name)
         );
-        tasks.packageTasks.push(
-            nameFunc(() => (
-                src(include)
-                    .pipe(ts.createProject(tsconfig, {module: 'commonjs'})())
-                    .pipe(dest(`./build/npm/${packageName}/cjs`))
-            ), 'package' + name)
-        );
+        if (item.cjs !== false) {
+            tasks.packageTasks.push(
+                nameFunc(() => (
+                    src(include)
+                        .pipe(ts.createProject(tsconfig, {module: 'commonjs'})())
+                        .pipe(dest(`./build/npm/${packageName}/cjs`))
+                ), 'package' + name)
+            );
+        }
     }
     return tasks;
 }, { buildTasks: [], packageTasks: [] });
