@@ -7,7 +7,7 @@ const origin = (globalThis as any).__NAVIGATION_ORIGIN__ || 'http://localhost:80
 const ref = (id: string) => ({id: `${id}?platform=web&env=node`, chunks: [id, ''], async: true});
 const moduleMap = new Proxy({}, {get: (_, id: string) => new Proxy({}, {get: (_, name: string) => ({...ref(id), name})})});
 
-export async function renderHTML(url: string) {
+export async function renderHTML(url: string, bootstrapScript: string) {
   const res = await fetch(`${origin}/_flight/web/ACTION_./server.tsx/renderApp.txt`, {
     method: 'POST', body: await encodeReply([url]) as any, headers: {accept: 'text/x-component', 'expo-platform': 'web'}
   });
@@ -20,6 +20,7 @@ export async function renderHTML(url: string) {
     return use(payload)._value.app;
   }
   const stream = await renderToReadableStream(<SsrRoot />, {
+    bootstrapScripts: [bootstrapScript],
     onError: (e: any) => console.log('SSR onError', e?.stack?.split('\n').slice(0, 6).join('\n') || e)
   });
   await stream.allReady;

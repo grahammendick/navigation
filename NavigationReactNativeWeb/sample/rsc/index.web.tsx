@@ -25,7 +25,7 @@ const bundler = {
 const Root = () => (use(initialPayload) as any)._value.app;
 
 startTransition(() => {
-  ReactDOM.hydrateRoot(document.getElementById('root')!, (
+  ReactDOM.hydrateRoot(document, (
     <BundlerContext.Provider value={bundler}>
       <Root />
     </BundlerContext.Provider>

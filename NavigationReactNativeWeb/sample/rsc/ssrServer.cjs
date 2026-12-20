@@ -46,12 +46,12 @@ http.createServer(async (request, response) => {
   try {
     if (!ssr) await loadSsr();
     const template = await (await fetch(ORIGIN + '/', {headers: {accept: 'text/html'}})).text();
-    const {status, location, html, css, cssId, rsc} = await ssr.renderHTML(request.url);
+    const bootstrapScript = template.match(/<script src="([^"]+)"/)[1];
+    const {status, location, html, css, cssId, rsc} = await ssr.renderHTML(request.url, bootstrapScript);
     if (status === 404) { response.writeHead(404); return response.end('Not Found'); }
     if (status === 302) { response.writeHead(302, {location}); return response.end(); }
-    const out = template
-      .replace('</head>', `<style id="${cssId}">${css}</style><script>globalThis.rscStream = new Response(${JSON.stringify(rsc).replace(/</g, '\\u003c')}).body;</script></head>`)
-      .replace('<div id="root"></div>', `<div id="root">${html}</div>`);
+    const out = html
+      .replace('</head>', `<style id="${cssId}">${css}</style><script>globalThis.rscStream = new Response(${JSON.stringify(rsc).replace(/</g, '\\u003c')}).body;</script></head>`);
     response.writeHead(200, {'content-type': 'text/html'}); response.end(out);
   } catch (e) {
     console.log('SSR ERR', e.stack);
