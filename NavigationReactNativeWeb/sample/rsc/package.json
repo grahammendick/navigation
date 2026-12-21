@@ -26,7 +26,7 @@
     "start": "NODE_OPTIONS='--require ./alsFix.cjs' expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "NODE_OPTIONS='--require ./alsFix.cjs' expo start --web",
+    "web": "NODE_OPTIONS='--require ./alsFix.cjs' expo start",
     "ssr": "node ssrServer.cjs",
     "export": "NODE_OPTIONS='--require ./alsFix.cjs' expo export -p web && node ssrBuild.cjs",
     "serve": "NODE_ENV=production NODE_OPTIONS='--require ./alsFix.cjs' expo serve --port 8082",
