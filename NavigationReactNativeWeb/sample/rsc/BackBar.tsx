@@ -11,7 +11,7 @@ const BackBar = ({title}: {title: string}) => {
       navigationImage={require('./arrow.png')}
       barTintColor="#fff"
       tintColor={Platform.OS !== 'ios' ? 'deepskyblue' : undefined}
-      {...{navigationHref: stateNavigator.historyManager.getHref(stateNavigator.getNavigationBackLink(1))}}
+      navigationHref={stateNavigator.historyManager.getHref(stateNavigator.getNavigationBackLink(1))}
       onNavigationPress={() => stateNavigator.navigateBack(1)} />
   );
 };

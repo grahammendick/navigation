@@ -55,7 +55,7 @@ const Tabs = ({home, notifications, follows}: {home: ReactNode, notifications: R
         <TabBarItem
           title="Home"
           image={require('./home.png')}
-          {...{href: getHref(stateNavigator.getRefreshLink({tab: 'home'}))}}>
+          href={getHref(stateNavigator.getRefreshLink({tab: 'home'}))}>
           {Platform.OS === 'ios'
             ? (<NavigationHandler stateNavigator={homeNavigator}>
                 <NavigationStack>
@@ -69,7 +69,7 @@ const Tabs = ({home, notifications, follows}: {home: ReactNode, notifications: R
         <TabBarItem
           title="Notifications"
           image={require('./notifications.png')}
-          {...{href: getHref(stateNavigator.getRefreshLink({tab: 'notifications'}))}}
+          href={getHref(stateNavigator.getRefreshLink({tab: 'notifications'}))}
           badge={!notified ? '' + follows : undefined}
           onPress={() => {setNotified(true)}}>
           {Platform.OS === 'ios'
