@@ -1,6 +1,6 @@
 import { NavigationStack, Scene } from 'navigation-react-native';
 import Shell from './Shell';
-import Home from './Home';
+import TabsScene from './TabsScene';
 import Tweet from './Tweet';
 import Timeline from './Timeline';
 
@@ -28,8 +28,8 @@ export default function App({url}: {url?: string}) {
                 {type: 'translate', startX: '5%'},
               ]}
               unmountStyle={{type: 'translate', startX: '100%'}}>
-              <Scene stateKey="home">
-                <Home />
+              <Scene stateKey="tabs">
+                <TabsScene />
               </Scene>
               <Scene stateKey="tweet">
                 <Tweet />
