@@ -1,6 +1,7 @@
 'use server';
 import { Text, Image, View } from 'react-native';
 import { useNavigationEvent } from 'navigation-react';
+import { SceneTitle } from 'navigation-react-native';
 import BackBar from './BackBar';
 import Link from './Link';
 import Tweets from './Tweets';
@@ -12,6 +13,7 @@ const Tweet = async () => {
     text, time, retweets, likes, replies} = await getTweet(id);
   return (
     <>
+      <SceneTitle>Tweet</SceneTitle>
       <BackBar title="Tweet" />
       <Tweets
         tweets={replies}

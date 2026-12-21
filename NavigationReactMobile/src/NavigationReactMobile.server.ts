@@ -4,4 +4,5 @@ import NavigationStack from './NavigationStack.js';
 import SharedElement from './SharedElement.js';
 import SharedElementMotion from './SharedElementMotion.js';
 import Scene from './Scene.server.js';
-export { MobileHistoryManager, Scene, NavigationStack, NavigationMotion, SharedElement, SharedElementMotion };
+import SceneTitle from './SceneTitle.js';
+export { MobileHistoryManager, Scene, NavigationStack, NavigationMotion, SharedElement, SharedElementMotion, SceneTitle };

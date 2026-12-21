@@ -22,6 +22,7 @@ import useNavigating from './useNavigating.js';
 import useNavigated from './useNavigated.js';
 import useUnloading from './useUnloading.js';
 import useUnloaded from './useUnloaded.js';
+import SceneTitle from './SceneTitle.js';
 const Scene = NavigationStack.Scene;
 const HistoryManager = undefined;
-export { NavigationStack, Scene, HistoryManager, NavigationBar, LeftBar, RightBar, BarButton, TitleBar, SearchBar, TabBar, TabBarItem, TabBarItemContext, SharedElement, BackHandlerContext, ModalBackHandler, CoordinatorLayout, CollapsingBar, ActionBar, StatusBar, Sheet, BottomSheet, Drawer, FloatingActionButton, useNavigating, useNavigated, useUnloading, useUnloaded };
+export { NavigationStack, Scene, HistoryManager, NavigationBar, LeftBar, RightBar, BarButton, TitleBar, SearchBar, TabBar, TabBarItem, TabBarItemContext, SharedElement, BackHandlerContext, ModalBackHandler, CoordinatorLayout, CollapsingBar, ActionBar, StatusBar, Sheet, BottomSheet, Drawer, FloatingActionButton, useNavigating, useNavigated, useUnloading, useUnloaded, SceneTitle };

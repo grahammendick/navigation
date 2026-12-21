@@ -16,5 +16,6 @@ import StatusBar from './StatusBar.js';
 import Sheet, { BottomSheet } from './Sheet.js';
 import Drawer from './Drawer.js';
 import FloatingActionButton from './FloatingActionButton.js';
+import SceneTitle from './SceneTitle.js';
 const HistoryManager = undefined;
-export { NavigationStack, HistoryManager, NavigationBar, LeftBar, RightBar, BarButton, TitleBar, SearchBar, TabBar, TabBarItem, SharedElement, ModalBackHandler, CoordinatorLayout, CollapsingBar, ActionBar, StatusBar, Sheet, BottomSheet, Drawer, FloatingActionButton };
+export { NavigationStack, HistoryManager, NavigationBar, LeftBar, RightBar, BarButton, TitleBar, SearchBar, TabBar, TabBarItem, SharedElement, ModalBackHandler, CoordinatorLayout, CollapsingBar, ActionBar, StatusBar, Sheet, BottomSheet, Drawer, FloatingActionButton, SceneTitle };
