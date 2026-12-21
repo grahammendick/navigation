@@ -6,7 +6,8 @@ import { getFollows } from './data';
 
 const TabsScene = async () => {
   const follows = await getFollows();
-  return <Tabs home={<Home />} notifications={<Notifications />} follows={follows.length} />;
+  const ios = process.env.EXPO_OS === 'ios';
+  return <Tabs home={!ios && <Home />} notifications={!ios && <Notifications />} follows={follows.length} />;
 };
 
 export default TabsScene;
