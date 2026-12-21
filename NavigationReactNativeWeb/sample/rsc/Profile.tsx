@@ -22,7 +22,7 @@ const Profile = ({id, name, username, logo, bio, colors, followers, following, t
         tintColor={Platform.OS === 'android' ? '#fff' : (Platform.OS !== 'web' ? undefined : 'deepskyblue')}
         titleColor={Platform.OS === 'android' ? '#fff' : undefined}
         navigationHref={stateNavigator.historyManager.getHref(stateNavigator.getNavigationBackLink(1))}
-        {...{style: {height: 140}}}
+        style={{height: 140}}
         onNavigationPress={() => stateNavigator.navigateBack(1)}>
         <CollapsingBar>
           <View style={{backgroundColor: colors[1], flex: 1}} />

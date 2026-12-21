@@ -361,6 +361,10 @@ export interface NavigationBarProps {
      */
     onOffsetChanged?: (e: NativeSyntheticEvent<{offset: number}>) => void;
     /**
+     * The height of the collapsing bar
+     */
+    style?: { height?: number };
+    /**
      * The navigation bar content
      */
     children?: ReactNode;
