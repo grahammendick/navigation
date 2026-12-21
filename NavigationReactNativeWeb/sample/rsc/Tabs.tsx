@@ -24,7 +24,6 @@ const Tabs = ({home, notifications, follows}: {home: ReactNode, notifications: R
   const homeNavigator = useStateNavigator();
   const notificationsNavigator = useStateNavigator();
   const {stateNavigator, data} = useNavigationEvent();
-  if (typeof window !== 'undefined') (window as any).__nav = stateNavigator;
   const tabs: any = {home: 0, notifications: 1};
   const getHref = (link: string) => stateNavigator.historyManager.getHref(link);
   return (
