@@ -3,7 +3,7 @@ import { ReactNode, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { StateNavigator } from 'navigation';
 import { NavigationHandler, useNavigationEvent } from 'navigation-react';
-import { NavigationStack, Scene, NavigationBar, TabBar, TabBarItem, SceneTitle, useNavigated } from 'navigation-react-native';
+import { NavigationStack, Scene, NavigationBar, TabBar, TabBarItem, SceneTitle } from 'navigation-react-native';
 import Home from './Home';
 import Notifications from './Notifications';
 import Tweet from './Tweet';
@@ -26,31 +26,18 @@ const Tabs = ({home, notifications, follows}: {home: ReactNode, notifications: R
   const {stateNavigator, data} = useNavigationEvent();
   if (typeof window !== 'undefined') (window as any).__nav = stateNavigator;
   const tabs: any = {home: 0, notifications: 1};
-  const [tab, setTab] = useState(tabs[data.tab]);
   const getHref = (link: string) => stateNavigator.historyManager.getHref(link);
-  useNavigated(() => {
-    if (Platform.OS === 'web') setTab(tabs[data.tab]);
-  });
   return (
     <>
       <SceneTitle>{!tabs[data.tab] ? 'Home' : 'Notifications'}</SceneTitle>
       <NavigationBar hidden={true} />
       <TabBar
-        tab={tab}
+        tab={tabs[data.tab]}
         primary={true}
         bottomTabs={true}
         barTintColor="#fff"
         selectedTintColor="deepskyblue"
-        onChangeTab={(selectedTab) => {
-          if (Platform.OS === 'web') {
-            if (selectedTab === 1)
-              stateNavigator.refresh({tab: 'notifications'});
-            else
-              history.back();
-          } else {
-            setTab(selectedTab);
-          }
-        }}>
+        onChangeTab={(selectedTab) => stateNavigator.refresh({tab: selectedTab ? 'notifications' : 'home'}, 'replace')}>
         <TabBarItem
           title="Home"
           image={require('./home.png')}
