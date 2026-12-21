@@ -1,17 +1,21 @@
 import { NavigationStack, Scene } from 'navigation-react-native';
 import Shell from './Shell';
-import People from './People';
-import Person from './Person';
+import Home from './Home';
+import Tweet from './Tweet';
+import Timeline from './Timeline';
 
 export default function App() {
   return (
     <Shell>
       <NavigationStack>
-        <Scene stateKey="people" client={false}>
-          <People />
+        <Scene stateKey="home" client={false}>
+          <Home />
         </Scene>
-        <Scene stateKey="person" client={false}>
-          <Person />
+        <Scene stateKey="tweet" client={false}>
+          <Tweet />
+        </Scene>
+        <Scene stateKey="timeline" client={false}>
+          <Timeline />
         </Scene>
       </NavigationStack>
     </Shell>
