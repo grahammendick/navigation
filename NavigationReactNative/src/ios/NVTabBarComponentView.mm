@@ -38,7 +38,6 @@ using namespace facebook::react;
         _props = defaultProps;
         _tabBarController = [[UITabBarController alloc] init];
         _tabBarController.tabBar.semanticContentAttribute = ![[RCTI18nUtil sharedInstance] isRTL] ? UISemanticContentAttributeForceLeftToRight : UISemanticContentAttributeForceRightToLeft;
-        [self addSubview:_tabBarController.view];
         _tabBarController.delegate = self;
     }
     return self;
@@ -142,6 +141,9 @@ using namespace facebook::react;
     while (!_tabBarController.parentViewController && parentView) {
         if (parentView.reactViewController) {
             [parentView.reactViewController addChildViewController:_tabBarController];
+            _tabBarController.view.frame = self.bounds;
+            [self addSubview:_tabBarController.view];
+            [_tabBarController didMoveToParentViewController:parentView.reactViewController];
         }
         parentView = parentView.superview;
     }
