@@ -18,7 +18,7 @@ const BarButton = ({title, image, search, fontFamily, fontWeight, fontStyle, fon
         ? (
             <TouchableOpacity href={href} testID={testID} onPress={onButtonPress} style={{marginStart: 24}}>
                 {image
-                    ? <Image source={image} style={{width: 24, height: 24, tintColor}} accessibilityLabel={title} />
+                    ? <Image source={image} defaultSource={image} style={{width: 24, height: 24, tintColor}} accessibilityLabel={title} />
                     : <Text style={{color: tintColor, fontFamily, fontWeight, fontStyle, fontSize, textTransform: 'uppercase'}}>{title}</Text>}
             </TouchableOpacity>
         ) : children;

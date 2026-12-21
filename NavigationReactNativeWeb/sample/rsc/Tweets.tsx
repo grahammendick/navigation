@@ -15,9 +15,9 @@ const Tweets = ({tweets, header, timelineId}: {tweets: any[], header?: ReactNode
       <View style={styles.tweet}>
         {accountId !== timelineId ? (
           <Link stateKey="timeline" navigationData={{id: accountId}}>
-            <Image style={styles.logo} source={logo} />
+            <Image style={styles.logo} source={logo} defaultSource={logo} />
           </Link>
-        ) : <Image style={styles.logo} source={logo} />}
+        ) : <Image style={styles.logo} source={logo} defaultSource={logo} />}
         <Link stateKey="tweet" navigationData={{id}} style={styles.details}>
           <Text style={styles.name}>{name}</Text>
           <Text>{text}</Text>

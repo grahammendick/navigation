@@ -34,6 +34,7 @@ const Profile = ({id, name, username, logo, bio, colors, followers, following, t
             <View>
               <Animated.Image
                 source={logo}
+                defaultSource={logo}
                 style={[styles.logo, {transform: [{scale}]}]} />
               <Text style={styles.name}>{name}</Text>
               <Text>{username}</Text>

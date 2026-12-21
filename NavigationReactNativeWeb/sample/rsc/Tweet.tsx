@@ -19,7 +19,7 @@ const Tweet = async () => {
           <View>
             <View style={styles.heading}>
               <Link stateKey="timeline" navigationData={{id: accountId}}>
-                <Image style={styles.logo} source={logo} />
+                <Image style={styles.logo} source={logo} defaultSource={logo} />
               </Link>
               <View>
                 <Text style={styles.name}>{name}</Text>
