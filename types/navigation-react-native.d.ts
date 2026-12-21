@@ -1093,6 +1093,12 @@ export interface ModalBackHandlerProps {
 export class ModalBackHandler extends Component<ModalBackHandlerProps> {}
 
 /**
+ * Renders the document title
+ * @platform web
+ */
+export class SceneTitle extends Component<{ children: string }> {}
+
+/**
  * Registers callback for when navigating back to this Scene from another
  * @param handler The navigating event handler
  */
