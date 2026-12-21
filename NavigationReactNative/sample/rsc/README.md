@@ -9,4 +9,6 @@ Once you've cloned the repository, you can install the dependencies and start th
     npm run android
     npm run ios
 
+Restart the Expo server when switching between platforms.
+
 The scenes are server components and navigations only fetch the next scene.

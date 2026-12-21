@@ -1,9 +1,10 @@
+'use client';
 import React, { useRef, useState, useEffect, Activity } from 'react';
 import { requireNativeComponent, Image, Platform, StyleSheet } from 'react-native';
-import BackButton from './BackButton';
-import TabBarItemContext from './TabBarItemContext';
-import BackHandlerContext from './BackHandlerContext';
-import createBackHandler from './createBackHandler';
+import BackButton from './BackButton.js';
+import TabBarItemContext from './TabBarItemContext.js';
+import BackHandlerContext from './BackHandlerContext.js';
+import createBackHandler from './createBackHandler.js';
 
 const TabBarItem = ({selected, onPress, children, title, image, systemItem, badge, index, primary, freezable, ...props}) => {
     const [loaded, setLoaded] = useState(selected);

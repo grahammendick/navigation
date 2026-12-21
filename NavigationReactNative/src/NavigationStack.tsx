@@ -1,11 +1,12 @@
+'use client';
 import React, { ReactNode, ReactElement, useRef, useState, useContext, useEffect, useMemo, useLayoutEffect } from 'react';
 import { Platform, requireNativeComponent, StyleSheet } from 'react-native';
 import { StateNavigator, Crumb, State, StateContext } from 'navigation';
 import { NavigationContext, TransitionContext, RefetchContext, SceneView, useRootViewRegistry } from 'navigation-react';
-import FragmentContext from './FragmentContext';
-import InsetsContext from './InsetsContext';
-import PopSync from './PopSync';
-import Scene from './Scene';
+import FragmentContext from './FragmentContext.js';
+import InsetsContext from './InsetsContext.js';
+import PopSync from './PopSync.js';
+import Scene from './Scene.js';
 type NavigationStackProps = {underlayColor: string, title: (state: State, data: any) => string, customAnimation: boolean, crumbStyle: any, unmountStyle: any, hidesTabBar: any, sharedElement: any, sharedElements: any, backgroundColor: any, landscape: any, stackInvalidatedLink: string, renderScene: (state: State, data: any) => ReactNode, children: any};
 type CommittedStack = {stateNavigator: StateNavigator, keys: string[], refresh: boolean, counter: number};
 

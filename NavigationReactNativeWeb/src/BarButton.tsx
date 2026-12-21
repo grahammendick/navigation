@@ -1,7 +1,8 @@
+'use client';
 import React, { useContext, ReactElement } from 'react';
 import { Image, Text, TouchableOpacity } from 'react-native';
-import NavigationBarContext from './NavigationBarContext';
-import ActionBar from './ActionBar';
+import NavigationBarContext from './NavigationBarContext.js';
+import ActionBar from './ActionBar.js';
 
 const BarButton = ({title, image, search, fontFamily, fontWeight, fontStyle, fontSize = 14, href, testID, onPress, children}) => {
     const tintColor = useContext(NavigationBarContext);

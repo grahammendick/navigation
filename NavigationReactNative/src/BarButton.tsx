@@ -1,6 +1,7 @@
+'use client';
 import React, { ReactElement } from 'react';
 import { requireNativeComponent, Image, Platform, UIManager } from 'react-native';
-import ActionBar from './ActionBar';
+import ActionBar from './ActionBar.js';
 
 const BarButton = React.forwardRef<any, any>(({image, systemItem, show, search = false, size = 48, style, children, testID, ...props}, ref) => {
     var constants = (UIManager as any).getViewManagerConfig('NVNavigationBar').Constants;

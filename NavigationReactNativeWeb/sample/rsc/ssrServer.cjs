@@ -1,0 +1,56 @@
+const http = require('http');
+const vm = require('vm');
+const { createRequire } = require('module');
+const SAMPLE = __dirname;
+const PROD = !!process.env.PROD;
+const ORIGIN = PROD ? 'http://localhost:8082' : 'http://localhost:8081';
+const fs = require('fs');
+const path = require('path');
+const SSR_DIR = path.join(SAMPLE, 'dist/server/ssr');
+const chunkFile = id => path.join(SSR_DIR, 'chunks', id.replace(/[\/\\]/g, '__') + '.js');
+globalThis.__NAVIGATION_ORIGIN__ = ORIGIN;
+const PORT = +(process.env.PORT || 3000);
+const req = createRequire(SAMPLE + '/package.json');
+const nodeRequire = id => req(id.replace(/^node:/, ''));
+const Q = 'platform=web&dev=true&minify=false&lazy=false&transform.environment=node&resolver.environment=node&transform.engine=hermes';
+const evalBundle = src => vm.compileFunction(src, ['require'])(nodeRequire);
+const loaded = new Set();
+globalThis.__webpack_chunk_load__ = async id => {
+  if (loaded.has(id)) return; loaded.add(id);
+  if (PROD) return evalBundle(fs.readFileSync(chunkFile(id), 'utf8'));
+  const res = await fetch(`${ORIGIN}/${id}.bundle?${Q}&modulesOnly=true&runModule=false&resolver.clientboundary=true&xRSC=1`);
+  const src = await res.text();
+  if (res.status !== 200) throw new Error('chunk ' + id + ' ' + res.status + ' ' + src.slice(0, 300));
+  evalBundle(src);
+};
+globalThis.__webpack_require__ = id => globalThis.__r(id);
+let ssr;
+const loadSsr = async () => {
+  if (PROD) { evalBundle(fs.readFileSync(path.join(SSR_DIR, 'ssr.js'), 'utf8')); ssr = globalThis.__r('server.ssr.tsx?platform=web&env=node'); return; }
+  const res = await fetch(`${ORIGIN}/server.ssr.bundle?${Q}&modulesOnly=false&runModule=true`);
+  const src = await res.text();
+  if (res.status !== 200) throw new Error('ssr bundle ' + res.status + ' ' + src.slice(0, 500));
+  evalBundle(src);
+  ssr = globalThis.__r('server.ssr.tsx?platform=web&env=node');
+};
+const proxy = (request, response) => {
+  const r = http.request(ORIGIN + request.url, {method: request.method, headers: request.headers}, res => {
+    response.writeHead(res.statusCode, res.headers); res.pipe(response);
+  });
+  r.on('error', e => { response.writeHead(502); response.end(String(e)); });
+  request.pipe(r);
+};
+http.createServer(async (request, response) => {
+  const page = request.method === 'GET' && (request.headers.accept || '').includes('text/html');
+  if (!page) return proxy(request, response);
+  try {
+    if (!ssr) await loadSsr();
+    const {status, location, html} = await ssr.renderHTML(request.url);
+    if (status === 404) { response.writeHead(404); return response.end('Not Found'); }
+    if (status === 302) { response.writeHead(302, {location}); return response.end(); }
+    response.writeHead(200, {'content-type': 'text/html'}); response.end(html);
+  } catch (e) {
+    console.log('SSR ERR', e.stack);
+    response.writeHead(500); response.end(String(e.stack));
+  }
+}).listen(PORT, () => console.log('ssr server on', PORT));

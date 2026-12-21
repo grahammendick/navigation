@@ -3,6 +3,7 @@
         "target": "es6",
         "allowSyntheticDefaultImports": true,
         "jsx": "react",
+        "lib": ["ESNext", "DOM"],
         "paths": {
             "*": ["../../types/*"],
         },

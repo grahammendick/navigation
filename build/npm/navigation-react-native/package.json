@@ -2,8 +2,20 @@
   "name": "navigation-react-native",
   "version": "9.41.0",
   "description": "React Native plugin for the Navigation router",
-  "main": "navigation.react.native.js",
+  "main": "NavigationReactNative.js",
   "types": "navigation.react.native.d.ts",
+  "exports": {
+    ".": {
+      "react-server": {
+        "types": "./navigation.react.native.d.ts",
+        "default": "./NavigationReactNative.server.js"
+      },
+      "types": "./navigation.react.native.d.ts",
+      "default": "./NavigationReactNative.js"
+    },
+    "./package.json": "./package.json",
+    "./*": "./*"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/grahammendick/navigation.git"

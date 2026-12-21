@@ -9,4 +9,6 @@ Once you've cloned the repository, you can install the dependencies and start th
     npm run android
     npm run ios
 
+Restart the Expo server when switching between platforms.
+
 Client `Scenes` with `Suspense` boundaries are shown instantly with fallbacks while child server `SceneViews` stream in.

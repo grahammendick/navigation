@@ -1,8 +1,9 @@
+'use client';
 import React, { useMemo, useContext, useState, useRef, createContext } from 'react';
 import { requireNativeComponent, Platform, UIManager, StyleSheet } from 'react-native';
 import { NavigationContext } from 'navigation-react';
-import useNavigated from './useNavigated';
-import FragmentContext from './FragmentContext';
+import useNavigated from './useNavigated.js';
+import FragmentContext from './FragmentContext.js';
 
 const SheetContext = createContext({
     root: true,

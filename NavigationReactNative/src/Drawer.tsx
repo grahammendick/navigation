@@ -1,6 +1,7 @@
+'use client';
 import React, { useState } from 'react';
 import { requireNativeComponent, StyleSheet, Platform } from 'react-native';
-import BackButton from './BackButton';
+import BackButton from './BackButton.js';
 
 const Drawer = ({view, open, fromRight = false, onChangeOpen, onOpen, onClose, children}) => {
     const [show, setShow] = useState(false);

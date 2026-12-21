@@ -24,7 +24,7 @@ var items = [
         require('./build/npm/navigation-react-mobile/package.json')),
     Object.assign({ globals: { navigation: 'Navigation', react: 'React',
             'navigation-react': 'NavigationReact', 'react-native': 'ReactNative' },
-            format: 'es', banner: "'use client';" },
+            cjs: false },
         require('./build/npm/navigation-react-native/package.json')),
     Object.assign({ globals: { navigation: 'Navigation', react: 'React',
             'navigation-react': 'NavigationReact', 'react-native': 'ReactNative',
@@ -66,13 +66,16 @@ var cleanPackage = () => {
         './build/npm/navigation-react/cjs/*.js',
         './build/npm/navigation-react-mobile/*.js',
         './build/npm/navigation-react-mobile/cjs/*.js',
+        './build/npm/navigation-react-native-web/*.js',
+        './build/npm/navigation-react-native-web/cjs/*.js',
         './build/npm/navigation-react-native/android',
         './build/npm/navigation-react-native/ios',
         './build/npm/navigation-react-native/cpp',
         './build/npm/navigation-react-native/**/Native*Module.js',
         './build/npm/navigation-react-native/**/*NativeComponent.js',
         './build/npm/navigation-react-native/react-native.config.js',
-        './build/npm/navigation-react-native/setup-jest.js'
+        './build/npm/navigation-react-native/setup-jest.js',
+        './build/npm/navigation-react-native/*.js'
     ]);
 };
 var packageNative = () => {
@@ -116,13 +119,15 @@ var itemTasks = items.reduce((tasks, item) => {
                     .pipe(dest(`./build/npm/${packageName}`))
             ), 'packageEsm' + name)
         );
-        tasks.packageTasks.push(
-            nameFunc(() => (
-                src(include)
-                    .pipe(ts.createProject(tsconfig, {module: 'commonjs'})())
-                    .pipe(dest(`./build/npm/${packageName}/cjs`))
-            ), 'package' + name)
-        );
+        if (item.cjs !== false) {
+            tasks.packageTasks.push(
+                nameFunc(() => (
+                    src(include)
+                        .pipe(ts.createProject(tsconfig, {module: 'commonjs'})())
+                        .pipe(dest(`./build/npm/${packageName}/cjs`))
+                ), 'package' + name)
+            );
+        }
     }
     return tasks;
 }, { buildTasks: [], packageTasks: [] });

@@ -1,3 +1,4 @@
+'use client';
 import React, { Suspense } from 'react';
 
 const infiniteThenable = {then: () => {}};

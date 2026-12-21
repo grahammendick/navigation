@@ -1,6 +1,7 @@
+'use client';
 import React from 'react'
 import { requireNativeComponent, Platform } from 'react-native';
-import OverlapContext from './OverlapContext';
+import OverlapContext from './OverlapContext.js';
 
 const CoordinatorLayout = ({overlap, children}) => (
     <NVCoordinatorLayout overlap={overlap} style={{flex: 1}}>

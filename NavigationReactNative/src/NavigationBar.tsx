@@ -1,16 +1,17 @@
+'use client';
 import React, { ReactElement } from 'react';
 import { requireNativeComponent, Image, Platform, Animated, NativeModules, PixelRatio } from 'react-native';
 import { NavigationContext } from 'navigation-react';
-import LeftBar from './LeftBar';
-import RightBar from './RightBar';
-import SearchBar from './SearchBar';
-import TitleBar from './TitleBar';
-import CollapsingBar from './CollapsingBar';
-import TabBar from './TabBar';
-import StatusBar from './StatusBar';
-import BottomAppBar from './BottomAppBar';
-import InsetsContext from './InsetsContext';
-import OverlapContext from './OverlapContext';
+import LeftBar from './LeftBar.js';
+import RightBar from './RightBar.js';
+import SearchBar from './SearchBar.js';
+import TitleBar from './TitleBar.js';
+import CollapsingBar from './CollapsingBar.js';
+import TabBar from './TabBar.js';
+import StatusBar from './StatusBar.js';
+import BottomAppBar from './BottomAppBar.js';
+import InsetsContext from './InsetsContext.js';
+import OverlapContext from './OverlapContext.js';
 
 class NavigationBar extends React.Component<any, any> {
     private offset = 0;

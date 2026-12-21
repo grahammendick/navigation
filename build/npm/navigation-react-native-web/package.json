@@ -2,8 +2,21 @@
   "name": "navigation-react-native-web",
   "version": "1.6.1",
   "description": "React Native Web plugin for the Navigation router",
-  "main": "navigation.react.native.web.js",
+  "type": "module",
+  "main": "cjs/NavigationReactNativeWeb.js",
   "types": "navigation.react.native.web.d.ts",
+  "exports": {
+    ".": {
+      "require": {
+        "types": "./navigation.react.native.web.d.ts",
+        "default": "./cjs/NavigationReactNativeWeb.js"
+      },
+      "import": {
+        "types": "./navigation.react.native.web.d.ts",
+        "default": "./NavigationReactNativeWeb.js"
+      }
+    }
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/grahammendick/navigation.git"
