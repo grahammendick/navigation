@@ -51,6 +51,10 @@
         </div>
         <div id="article">
             <h1>RSC</h1>
+            <h2>Setting up the Bundler</h2>
+            <p>
+                The Navigation router has an <a href="https://github.com/grahammendick/navigation/tree/master/NavigationReactNativeWeb/sample/rsc">Expo RSC native web sample</a> that you can clone. The only files you need to change are <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReactNativeWeb/sample/rsc/stateNavigator.ts">stateNavigator.ts</a> and <a href="https://github.com/grahammendick/navigation/blob/master/NavigationReactNativeWeb/sample/rsc/App.web.tsx">App.web.tsx</a>. There's a separate <code>App</code> for native on web because it's a client componet on native and a server component on web. Replace scenes and components with your own ones. Add <code>use server</code> to each scene component and mark them as <code>async</code> to enable data-fetching on the server. 
+            </p>
         </div>
     </div>
     <script type="text/javascript" src="../../../js/prism.js"></script>
