@@ -402,12 +402,13 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         }
         if (!isPending && commit) {
             commit();
-            const title = typeof document !== 'undefined' ? document.title : null;
             const oldTitle = navigationEvent.intercept?.title;
-            if (typeof document !== 'undefined' && oldTitle) document.title = oldTitle;
-            window.navigation?.addEventListener('navigatesuccess', () => {
-                if (typeof document !== 'undefined' && document.title === oldTitle && title) document.title = title;
-            }, {once: true});
+            if (typeof document !== 'undefined' && oldTitle) {
+                const titleElement = document.createElement('title');
+                titleElement.textContent = oldTitle;
+                document.head.prepend(titleElement);
+                window.navigation?.addEventListener('navigatesuccess', () => titleElement.remove(), {once: true});
+            }
         }
     }, [isPending, navigationEvent]);
     useLayoutEffect(() => {
@@ -419,16 +420,20 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
     }, [isPending, navigationEvent]);
     useEffect(() => {
         if (!isPending) {
-            const title = typeof document !== 'undefined' ? document.title : null;
             const oldTitle = navigationEvent.intercept?.title;
-            if (typeof document !== 'undefined' && oldTitle) document.title = oldTitle;
+            let titleElement: HTMLTitleElement;
+            if (typeof document !== 'undefined' && oldTitle) {
+                titleElement = document.createElement('title');
+                titleElement.textContent = oldTitle;
+                document.head.prepend(titleElement);
+            }
             if (typeof window !== 'undefined' && window.navigation?.transition) {
                 const state = {...window.navigation.currentEntry.getState()};
                 window.history.replaceState({...window.history.state}, null);
                 window.navigation.updateCurrentEntry({state});
             }
             navigationEvent.intercept?.resume?.();
-            if (typeof document !== 'undefined' && document.title === oldTitle && title) document.title = title;
+            titleElement?.remove();
             navigationEvent.intercept = {};
             const {rscSceneViews, stateNavigator: {stateContext: {historyAction}}} = navigationEvent.data;
             if (typeof window !== 'undefined' && window.navigation?.currentEntry && rscSceneViews && historyAction !== 'none') {

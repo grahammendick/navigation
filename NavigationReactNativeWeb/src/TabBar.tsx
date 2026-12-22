@@ -53,7 +53,7 @@ class TabBar extends React.Component<any, any> {
                         <TouchableHighlight key={i} href={href} onPress={(e) => this.changeTab(i, e, href)} style={{flex: 1}}>
                             <View style={{alignItems: 'center', height, backgroundColor: barTintColor, paddingTop, borderBottomWidth: highlight ? 2 : 0, borderBottomColor: highlight ? color : undefined}}>
                                 {(primary || !titleOrImageOnly || image) && (
-                                    <Image source={image} accessibilityLabel={title} style={{width: 24, height: 24, tintColor: color}} />
+                                    <Image source={image} defaultSource={image} accessibilityLabel={title} style={{width: 24, height: 24, tintColor: color}} />
                                 )}
                                 {title && (
                                     <Text style={{textTransform: !primary ? 'uppercase' : undefined, fontFamily, fontWeight, fontStyle, fontSize, lineHeight: !primary ? 20 : 12, marginTop: !primary ? 4 : 0, color: color}}>{title}</Text>

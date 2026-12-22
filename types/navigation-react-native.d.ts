@@ -361,6 +361,10 @@ export interface NavigationBarProps {
      */
     onOffsetChanged?: (e: NativeSyntheticEvent<{offset: number}>) => void;
     /**
+     * The height of the collapsing bar
+     */
+    style?: { height?: number };
+    /**
      * The navigation bar content
      */
     children?: ReactNode;
@@ -1091,6 +1095,12 @@ export interface ModalBackHandlerProps {
  * @platform android
  */
 export class ModalBackHandler extends Component<ModalBackHandlerProps> {}
+
+/**
+ * Renders the document title
+ * @platform web
+ */
+export class SceneTitle extends Component<{ children: string }> {}
 
 /**
  * Registers callback for when navigating back to this Scene from another

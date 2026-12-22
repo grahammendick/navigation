@@ -3,5 +3,7 @@
   "compilerOptions": {
     "strict": true,
     "moduleSuffixes": [".web", ""]
-  }
+  },
+  "include": ["**/*"],
+  "files": ["node_modules/navigation-react-native-web/navigation.react.native.web.d.ts"]
 }

@@ -36,7 +36,7 @@ const NavigationBar = ({hidden = false, navigationImage, onNavigationPress, navi
             <View {...{dataSet: {navigationBar: true}}} style={[styles.bar, {backgroundColor: barTintColor}]}>
                 {navigationImage && (
                     <TouchableOpacity href={navigationHref} testID={navigationTestID} onPress={onPress} style={{marginEnd: 32}}>
-                        <Image source={navigationImage} accessibilityLabel={navigationAccessibilityLabel} style={{width: 24, height: 24, tintColor}} />
+                        <Image source={navigationImage} defaultSource={navigationImage} accessibilityLabel={navigationAccessibilityLabel} style={{width: 24, height: 24, tintColor}} />
                     </TouchableOpacity>
                 )}
                 {!titleBar ? (

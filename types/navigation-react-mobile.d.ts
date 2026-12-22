@@ -263,6 +263,11 @@ export class MobileHistoryManager extends HTML5HistoryManager {
 }
 
 /**
+ * Renders the document title
+ */
+export class SceneTitle extends Component<{ children: string }> {}
+
+/**
  * Registers callback for when navigating back to this Scene from another
  * @param handler The navigating event handler
  */

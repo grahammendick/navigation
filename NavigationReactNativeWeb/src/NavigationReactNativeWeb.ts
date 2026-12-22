@@ -21,6 +21,6 @@ import useNavigating from './useNavigating.js';
 import useNavigated from './useNavigated.js';
 import useUnloading from './useUnloading.js';
 import useUnloaded from './useUnloaded.js';
-import { Scene, MobileHistoryManager as HistoryManager } from 'navigation-react-mobile';
+import { Scene, MobileHistoryManager as HistoryManager, SceneTitle } from 'navigation-react-mobile';
 
-export { NavigationStack, Scene, HistoryManager, NavigationBar, LeftBar, RightBar, BarButton, TitleBar, SearchBar, TabBar, TabBarItem, TabBarItemContext, SharedElement, BackHandlerContext, ModalBackHandler, CoordinatorLayout, CollapsingBar, ActionBar, StatusBar, BottomSheet, Sheet, FloatingActionButton, useNavigating, useNavigated, useUnloading, useUnloaded };
+export { NavigationStack, Scene, HistoryManager, NavigationBar, LeftBar, RightBar, BarButton, TitleBar, SearchBar, TabBar, TabBarItem, TabBarItemContext, SharedElement, BackHandlerContext, ModalBackHandler, CoordinatorLayout, CollapsingBar, ActionBar, StatusBar, BottomSheet, Sheet, FloatingActionButton, useNavigating, useNavigated, useUnloading, useUnloaded, SceneTitle };

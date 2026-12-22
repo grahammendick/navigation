@@ -1,12 +1,13 @@
 'use client'
 import { RefreshLink, useNavigationEvent } from 'navigation-react';
+import { SceneTitle } from 'navigation-react-mobile';
 
 const People = ({children}: any) => {
   const { data, stateNavigator } = useNavigationEvent();
   const { name } = data;
   return (
     <>
-      <title>People</title>
+      <SceneTitle>People</SceneTitle>
       <h1>People</h1>
       <div>
         <label htmlFor="name">Name</label>

@@ -7,5 +7,6 @@ import useNavigating from './useNavigating.js';
 import useNavigated from './useNavigated.js';
 import useUnloading from './useUnloading.js';
 import useUnloaded from './useUnloaded.js';
+import SceneTitle from './SceneTitle.js';
 const Scene = NavigationStack.Scene;
-export { MobileHistoryManager, Scene, NavigationStack, NavigationMotion, SharedElement, SharedElementMotion, useNavigating, useNavigated, useUnloading, useUnloaded };
+export { MobileHistoryManager, Scene, NavigationStack, NavigationMotion, SharedElement, SharedElementMotion, useNavigating, useNavigated, useUnloading, useUnloaded, SceneTitle };

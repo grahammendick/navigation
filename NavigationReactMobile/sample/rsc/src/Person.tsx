@@ -1,5 +1,6 @@
 'use server'
 import { SceneView, NavigationBackLink, useNavigationEvent } from 'navigation-react';
+import { SceneTitle } from 'navigation-react-mobile';
 import { getPerson } from './data';
 import Gender from './Gender';
 import Friends from './Friends';
@@ -10,7 +11,7 @@ const Person = async () => {
   const {name, dateOfBirth, email, phone} = await getPerson(id);
   return (
     <>
-      <title>{name}</title>
+      <SceneTitle>{name}</SceneTitle>
       <h1>{name}</h1>
       <div>
         <NavigationBackLink distance={1}>Person Search</NavigationBackLink>

@@ -1,5 +1,6 @@
 'use server'
 import { useNavigationEvent } from 'navigation-react';
+import { SceneTitle } from 'navigation-react-mobile';
 import { getPerson } from './data';
 
 const Name = async () => {
@@ -7,7 +8,7 @@ const Name = async () => {
   const {name} = await getPerson(id);
   return (
     <>
-      <title>{name}</title>
+      <SceneTitle>{name}</SceneTitle>
       <h1>{name}</h1>
     </>
   );
