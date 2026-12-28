@@ -83,8 +83,7 @@ class MobileHistoryManager extends HTML5HistoryManager {
             var {oldUrl, crumbs} = stateContext;
             var start = !oldUrl ? 0 : oldUrl.split('crumb=').length;
             distance = crumbs.length - start + 1;
-            var current = !this.disabled && !oldUrl && (window.history.state?.navigationLink || window.navigation?.currentEntry.getState()?.navigationLink) === url;
-            for(var i = current ? crumbs.length : start + (this.onNavigate && window.NavigationPrecommitController ? 1 : 0); i < crumbs.length; i++) {
+            for(var i = start + (this.onNavigate && window.NavigationPrecommitController ? 1 : 0); i < crumbs.length; i++) {
                 let {url, state} = crumbs[i];
                 super.addHistory(url, i === 0);
                 if (typeof document !== 'undefined' && state.title)
