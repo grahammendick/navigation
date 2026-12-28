@@ -16,7 +16,8 @@ export async function renderHTML(url: string) {
   const {status, location} = (await payload)._value;
   if (status) return {status, location};
   const template = await (await fetch(`${origin}/`, {headers: {accept: 'text/html'}})).text();
-  const scripts = template.match(/<script src="[^"]+"[^>]*><\/script>/g)!.join('');
+  const srcs = [...template.matchAll(/<script src="([^"]+)"[^>]*><\/script>/g)].map(([, src]) => src.replace(/&amp;/g, '&'));
+  const scripts = `<script>for (const src of ${JSON.stringify(srcs).replace(/</g, '\\u003c')}) { const s = document.createElement('script'); s.src = src; s.async = false; document.head.appendChild(s); }</script>`;
   function SsrRoot() {
     return use(payload)._value.app;
   }
