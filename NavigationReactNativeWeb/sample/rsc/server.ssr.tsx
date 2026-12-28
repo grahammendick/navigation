@@ -13,7 +13,6 @@ export async function renderHTML(url: string) {
   });
   const [rscStream1, rscStream2] = res.body!.tee();
   const payload: Promise<any> = createFromReadableStream(rscStream1, {serverConsumerManifest: {moduleMap, serverModuleMap: null, moduleLoading: null}});
-  const rscText = new Response(rscStream2).text();
   const {status, location} = (await payload)._value;
   if (status) return {status, location};
   const template = await (await fetch(`${origin}/`, {headers: {accept: 'text/html'}})).text();
@@ -27,18 +26,38 @@ export async function renderHTML(url: string) {
   const sheet = (StyleSheet as any).getSheet();
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
+  const rscDecoder = new TextDecoder();
+  let rsc = '';
+  const rscDone = (async () => {
+    for await (const chunk of rscStream2 as any) rsc += rscDecoder.decode(chunk, {stream: true});
+    rsc += rscDecoder.decode();
+  })();
+  const rscScript = (end: boolean) => {
+    const text = rsc;
+    rsc = '';
+    return encoder.encode((text ? `<script>rscPush(${JSON.stringify(text).replace(/</g, '\\u003c')})</script>` : '') + (end ? '<script>rscClose()</script>' : ''));
+  };
+  const rscInit = 'globalThis.rscStream = new ReadableStream({start(c) { const e = new TextEncoder(); globalThis.rscPush = s => c.enqueue(e.encode(s)); globalThis.rscClose = () => c.close(); }});';
   let head = '';
+  let timeout: any;
   return {stream: stream.pipeThrough(new TransformStream({
     transform(chunk, controller) {
-      if (head === null) return controller.enqueue(chunk);
-      head += decoder.decode(chunk, {stream: true});
-      if (!head.includes('</head>')) return;
-      controller.enqueue(encoder.encode(head.replace('</head>', `<style id="${sheet.id}">${sheet.textContent}</style>${scripts}</head>`)));
-      head = null as any;
+      if (head !== null) {
+        head += decoder.decode(chunk, {stream: true});
+        if (!head.includes('</head>')) return;
+        chunk = encoder.encode(head.replace('</head>', `<style id="${sheet.id}">${sheet.textContent}</style><script>${rscInit}</script>${scripts}</head>`));
+        head = null as any;
+      }
+      controller.enqueue(chunk);
+      timeout ??= setTimeout(() => {
+        timeout = null;
+        controller.enqueue(rscScript(false));
+      });
     },
     async flush(controller) {
-      const rsc = JSON.stringify(await rscText).replace(/</g, '\\u003c');
-      controller.enqueue(encoder.encode(`<script>globalThis.rscStream = new Response(${rsc}).body;</script>`));
+      await rscDone;
+      clearTimeout(timeout);
+      controller.enqueue(rscScript(true));
     }
   }))};
 }
