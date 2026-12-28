@@ -24,9 +24,21 @@ export async function renderHTML(url: string) {
   const stream = await renderToReadableStream(<SsrRoot />, {
     onError: (e: any) => console.log('SSR onError', e?.stack?.split('\n').slice(0, 6).join('\n') || e)
   });
-  await stream.allReady;
-  const html = await new Response(stream).text();
   const sheet = (StyleSheet as any).getSheet();
-  const rsc = JSON.stringify(await rscText).replace(/</g, '\\u003c');
-  return {html: html.replace('</head>', `<style id="${sheet.id}">${sheet.textContent}</style><script>globalThis.rscStream = new Response(${rsc}).body;</script>${scripts}</head>`)};
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  let head = '';
+  return {stream: stream.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      if (head === null) return controller.enqueue(chunk);
+      head += decoder.decode(chunk, {stream: true});
+      if (!head.includes('</head>')) return;
+      controller.enqueue(encoder.encode(head.replace('</head>', `<style id="${sheet.id}">${sheet.textContent}</style>${scripts}</head>`)));
+      head = null as any;
+    },
+    async flush(controller) {
+      const rsc = JSON.stringify(await rscText).replace(/</g, '\\u003c');
+      controller.enqueue(encoder.encode(`<script>globalThis.rscStream = new Response(${rsc}).body;</script>`));
+    }
+  }))};
 }

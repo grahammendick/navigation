@@ -1,8 +1,15 @@
 'use server';
-import { useNavigationEvent } from 'navigation-react';
+import { Text } from 'react-native';
+import SlowText from './SlowText';
+import { SceneView, useNavigationEvent } from 'navigation-react';
 import { SceneTitle } from 'navigation-react-native';
 import Profile from './Profile';
 import { getTimeline } from './data';
+
+export const Slow = async () => {
+  await new Promise(r => setTimeout(r, 3000));
+  return <SlowText />;
+};
 
 const Timeline = async () => {
   const {data: {id}} = useNavigationEvent();
@@ -10,6 +17,9 @@ const Timeline = async () => {
   return (
     <>
       <SceneTitle>{timeline.name}</SceneTitle>
+      <SceneView name="slow" fallback={<Text>LOADING</Text>}>
+        <Slow />
+      </SceneView>
       <Profile {...timeline} />
     </>
   );
