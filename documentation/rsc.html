@@ -77,24 +77,35 @@ const Mail = async () => {
   const {data} = useNavigationEvent();
   const {id, expand} = data;
   const mail = await fetchMail(id);
+  ...
 };</code></pre>
             <h2>Refetching Scenes</h2>
             <p>
-                Our email app loads fast because we've removed the data-fetching waterfalls. But we've accidentally made it slower when the user expands an email. We used to handle this client-side but now we're expanding the email on the server. We move this back to the client by extracting the expansion code into a client component. If there aren't any server components that access a piece of navigation data then there's nothing to refetch when it changes.
+                You split your scene up into different server <code>SceneViews</code> that refetch independently. The Navigation router tracks what navigation data they depend on and refetches their RSC content whenever that data changes. We wrap the thread display into a separate server scene view and move the 'expand' check out of the 'mail' scene view. Then when the user expands the email, only the 'thread' scene view refetches.
             </p>
-            <pre><code class="language-jsx">'use client'
+            <pre><code class="language-jsx">'use server'
 
-const Thread = ({mail}) => {
+const Thread = async () => {
   const {data} = useNavigationEvent();
-  const {expand} = data;
+  const {id, expand} = data;
   if (!expand) return null;
+  const thread = await fetchThread(id);
   return (
     &lt;ul>
-      {mail.thread.map(({id, content}) => (
+      {thread.map(({id, content}) => (
         &lt;li key={id}>{content}&lt;/li>
       ))}
     &lt;/ul>
   )
+};</code></pre>
+            <p>
+                Our email app loads fast because we've removed the data-fetching waterfalls. But we've accidentally made it slower when the user collapses an email. We used to handle this client-side but now we're collapsing the email on the server. We move this back to the client by extracting the expansion code into a client component and pass in the 'thread' server scene view via <code>children</code>.
+            </p>
+            <pre><code class="language-jsx">'use client'
+
+const ThreadToggle = ({children}) => {
+  const {data} = useNavigationEvent();
+  return data.expand ? children : null;
 };</code></pre>
             <h2>Navigating Instantly</h2>
             <p>

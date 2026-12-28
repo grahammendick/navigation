@@ -44,6 +44,7 @@
                 <a href="web/setup.html">Setup</a>
                 <a href="web/browser-history.html">Browser History</a>
                 <a href="web/hyperlinks.html">Hyperlinks</a>
+                <a href="web/rsc.html">RSC</a>
                 <a href="web/examples.html">Examples</a>
             </div>
         </div>
@@ -62,6 +63,73 @@
     &lt;/NavigationStack>
   &lt;/Shell>
 );</code></pre>
+            <h2>Refreshing Scenes</h2>
+            <p>
+                You've seen how to navigate forward and back through the stack. In order to refetch RSC content for a scene you use refresh navigation. That's where the scene stays the same but the navigation data changes. On the 'mail' scene we add a client component button that uses refresh navigation to show the full thread when the user expands the email.
+            </p>
+            <pre><code class="language-jsx">'use client'
+
+const ExpandButton = () => {
+  const {stateNavigator} = useNavigationEvent();
+  return (
+    &lt;Button onPress={() => stateNavigator.refresh({id: 12, expand: true})} />
+  );
+};
+
+'use server'
+
+const Mail = async () => {
+  const {data} = useNavigationEvent();
+  const {id, expand} = data;
+  const mail = await fetchMail(id);
+  const thread = expand ? await fetchThread(id) : null;
+  return (
+    &lt;ScrollView>
+      ...
+      &lt;ExpandButton />
+      {expand && (
+        &lt;View>
+          {thread.map(({id, content}) => (
+            &lt;Text key={id}>{content}&lt;/Text>
+          ))}
+        &lt;/View>
+      )}
+    &lt;/ScrollView>
+  );
+};</code></pre>
+            <p>
+                Just like with RSC on the web, you can split your scene up into different server <code>SceneViews</code> that refetch independently. The Navigation router tracks what navigation data they depend on and refetches their RSC content whenever that data changes. We extract the thread fetch and render into a server scene view. Then when the user expands their email, only the 'thread' scene view refetches.
+            </p>
+            <pre><code class="language-jsx">'use server'
+
+const Thread = async () => {
+  const {data} = useNavigationEvent();
+  const {id, expand} = data;
+  if (!expand) return null;
+  const thread = await fetchThread(id);
+  return (
+    &lt;View>
+      {thread.map(({id, content}) => (
+        &lt;Text key={id}>{content}&lt;/Text>
+      ))}
+    &lt;/View>
+  );
+};
+
+const Mail = async () => {
+  const {data} = useNavigationEvent();
+  const {id, expand} = data;
+  const mail = await fetchMail(id);
+  return (
+    &lt;ScrollView>
+      ...
+      &lt;ExpandButton />
+      &lt;SceneView name="thread">
+        &lt;Thread />
+      &lt;/SceneView>
+    &lt;/ScrollView>
+  );
+};</code></pre>
         </div>
     </div>
     <script type="text/javascript" src="../../js/prism.js"></script>
