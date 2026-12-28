@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef } from 'react';
-import { StateNavigator } from 'navigation';
+import type { StateNavigator, FluentNavigator } from 'navigation';
 import { NavigationHandler } from 'navigation-react';
 import createStateNavigator from './stateNavigator';
 
@@ -17,7 +17,7 @@ const Shell = ({url, children}: {url: string, children: any}) => {
           stateNavigator.navigateLink(link, historyAction);
         } catch {
           const {state, data, crumbs} = old.parseLink(link);
-          let fluentNavigator = stateNavigator.fluent();
+          let fluentNavigator: FluentNavigator = stateNavigator.fluent();
           for (const crumb of crumbs)
             fluentNavigator = fluentNavigator.navigate(crumb.state.key, crumb.data);
           stateNavigator.navigateLink(fluentNavigator.navigate(state.key, data).url, historyAction);
