@@ -24,7 +24,6 @@ export async function renderHTML(url: string) {
   const stream = await renderToReadableStream(<SsrRoot />, {
     onError: (e: any) => console.log('SSR onError', e?.stack?.split('\n').slice(0, 6).join('\n') || e)
   });
-  const sheet = (StyleSheet as any).getSheet();
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const rscDecoder = new TextDecoder();
@@ -41,13 +40,24 @@ export async function renderHTML(url: string) {
   const rscInit = 'globalThis.rscStream = new ReadableStream({start(c) { const e = new TextEncoder(); globalThis.rscPush = s => c.enqueue(e.encode(s)); globalThis.rscClose = () => c.close(); }});';
   let head = '';
   let timeout: any;
+  const rules = new Set<string>();
+  const rulesStyle = () => {
+    const {id, textContent} = (StyleSheet as any).getSheet();
+    const added = textContent.split('\n').filter((rule: string) => !rules.has(rule));
+    added.forEach((rule: string) => rules.add(rule));
+    return {id, css: added.join('\n')};
+  };
   return {stream: stream.pipeThrough(new TransformStream({
     transform(chunk, controller) {
       if (head !== null) {
         head += decoder.decode(chunk, {stream: true});
         if (!head.includes('</head>')) return;
-        chunk = encoder.encode(head.replace('</head>', `<style id="${sheet.id}">${sheet.textContent}</style><script>${rscInit}</script>${scripts}</head>`));
+        const {id, css} = rulesStyle();
+        chunk = encoder.encode(head.replace('</head>', `<style id="${id}">${css}</style><script>${rscInit}</script>${scripts}</head>`));
         head = null as any;
+      } else if (!timeout) {
+        const {css} = rulesStyle();
+        if (css) controller.enqueue(encoder.encode(`<style>${css}</style>`));
       }
       controller.enqueue(chunk);
       timeout ??= setTimeout(() => {
