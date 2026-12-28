@@ -1,6 +1,7 @@
 'use server';
 import { Text } from 'react-native';
 import SlowText from './SlowText';
+import PadText from './PadText';
 import { SceneView, useNavigationEvent } from 'navigation-react';
 import { SceneTitle } from 'navigation-react-native';
 import Profile from './Profile';
@@ -17,6 +18,7 @@ const Timeline = async () => {
   return (
     <>
       <SceneTitle>{timeline.name}</SceneTitle>
+      <PadText />
       <SceneView name="slow" fallback={<Text>LOADING</Text>}>
         <Slow />
       </SceneView>

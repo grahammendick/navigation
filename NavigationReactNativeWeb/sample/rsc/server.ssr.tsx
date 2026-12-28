@@ -41,23 +41,45 @@ export async function renderHTML(url: string) {
   let head = '';
   let timeout: any;
   const rules = new Set<string>();
-  const rulesStyle = () => {
+  const addedRules = () => {
     const {id, textContent} = (StyleSheet as any).getSheet();
-    const added = textContent.split('\n').filter((rule: string) => !rules.has(rule));
-    added.forEach((rule: string) => rules.add(rule));
-    return {id, css: added.join('\n')};
+    const added: [number, string][] = [];
+    let group = 0;
+    for (const rule of textContent.split('\n')) {
+      const marker = rule.match(/^\[stylesheet-group="(.+)"\]\{\}$/);
+      if (marker) group = Number(marker[1]);
+      if (!marker && !rules.has(rule)) added.push([group, rule]);
+      rules.add(rule);
+    }
+    return {id, textContent, added};
   };
   return {stream: stream.pipeThrough(new TransformStream({
     transform(chunk, controller) {
       if (head !== null) {
         head += decoder.decode(chunk, {stream: true});
         if (!head.includes('</head>')) return;
-        const {id, css} = rulesStyle();
-        chunk = encoder.encode(head.replace('</head>', `<style id="${id}">${css}</style><script>${rscInit}</script>${scripts}</head>`));
+        const {id, textContent} = addedRules();
+        const rulesInit = `globalThis.rnwInsert = rules => {
+          if (globalThis.rnwSheet) return rules.forEach(([group, rule]) => rnwSheet.insert(rule, group));
+          const sheet = document.getElementById('${id}').sheet;
+          for (const [group, rule] of rules) {
+            let at = sheet.cssRules.length, found = false;
+            for (let i = 0; i < sheet.cssRules.length; i++) {
+              const g = Number(sheet.cssRules[i].selectorText?.match(/^\\[stylesheet-group="(.+)"\\]$/)?.[1]);
+              if (g === group) found = true;
+              if (g > group) { at = i; break; }
+            }
+            try {
+              if (!found) sheet.insertRule('[stylesheet-group="' + group + '"]{}', at++);
+              sheet.insertRule(rule, at);
+            } catch {}
+          }
+        };`;
+        chunk = encoder.encode(head.replace('</head>', `<style id="${id}">${textContent}</style><script>${rscInit}${rulesInit}</script>${scripts}</head>`));
         head = null as any;
       } else if (!timeout) {
-        const {css} = rulesStyle();
-        if (css) controller.enqueue(encoder.encode(`<style>${css}</style>`));
+        const {added} = addedRules();
+        if (added.length) controller.enqueue(encoder.encode(`<script>rnwInsert(${JSON.stringify(added).replace(/</g, '\\u003c')})</script>`));
       }
       controller.enqueue(chunk);
       timeout ??= setTimeout(() => {
