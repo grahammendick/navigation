@@ -272,7 +272,7 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
                                         title={title}
                                         popped={popNative}
                                         primeRefetch={() => primeRootViews(stateKey)}
-                                        renderScene={firstLink ? ({key}) => allScenes[key] : renderScene} />
+                                        renderScene={firstLink ? ({key}) => allScenes[key] : (state, data) => <SceneView active={state.key}>{(renderScene || ((state, data) => state.renderScene(data)))(state, data)}</SceneView>} />
                                 ))}
                             </PopSync>
                         </NVNavigationStack>
