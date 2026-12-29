@@ -5,12 +5,15 @@ import { getPerson } from './data';
 import Gender from './Gender';
 import Friends from './Friends';
 import Edit from './Edit';
+import ClientBoom from './ClientBoom';
 
 const Person = async () => {
   const {data: {id}} = useNavigationEvent();
+  if (id === 1) throw new Error('BOOM');
   const {name, dateOfBirth, email, phone} = await getPerson(id);
   return (
     <>
+      <ClientBoom id={3} />
       <SceneTitle>{name}</SceneTitle>
       <h1>{name}</h1>
       <div>
