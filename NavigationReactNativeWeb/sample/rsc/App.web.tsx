@@ -1,5 +1,6 @@
 import { NavigationStack, Scene } from 'navigation-react-native';
 import Shell from './Shell';
+import ErrorFallback from './ErrorFallback';
 import TabsScene from './TabsScene';
 import Tweet from './Tweet';
 import Timeline from './Timeline';
@@ -18,7 +19,7 @@ export default function App({url}: {url?: string}) {
       </head>
       <body>
         <div id="root">
-          <Shell url={url}>
+          <Shell url={url} errorFallback={ErrorFallback}>
             <NavigationStack
               customAnimation
               crumbStyle={[

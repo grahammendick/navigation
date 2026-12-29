@@ -9,6 +9,7 @@ import { getTweet } from './data';
 
 const Tweet = async () => {
   const {data: {id}} = useNavigationEvent();
+  if (!globalThis['failedOnce']) { globalThis['failedOnce'] = true; throw new Error('BOOM ONCE'); }
   const {account: {id: accountId, name, username, logo},
     text, time, retweets, likes, replies} = await getTweet(id);
   return (

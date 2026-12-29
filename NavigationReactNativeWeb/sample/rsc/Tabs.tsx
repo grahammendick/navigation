@@ -8,6 +8,7 @@ import Home from './Home';
 import Notifications from './Notifications';
 import Tweet from './Tweet';
 import Timeline from './Timeline';
+import ErrorFallback from './ErrorFallback';
 
 const useStateNavigator = () => {
   const {stateNavigator} = useNavigationEvent();
@@ -42,7 +43,7 @@ const Tabs = ({home, notifications, follows}: {home: ReactNode, notifications: R
           image={require('./home.png')}
           href={getHref(stateNavigator.getRefreshLink({tab: 'home'}))}>
           {Platform.OS === 'ios'
-            ? (<NavigationHandler stateNavigator={homeNavigator}>
+            ? (<NavigationHandler stateNavigator={homeNavigator} errorFallback={ErrorFallback}>
                 <NavigationStack>
                   <Scene stateKey="home" client={false}><Home /></Scene>
                   <Scene stateKey="tweet" client={false}><Tweet /></Scene>
@@ -58,7 +59,7 @@ const Tabs = ({home, notifications, follows}: {home: ReactNode, notifications: R
           badge={!notified ? '' + follows : undefined}
           onPress={() => {setNotified(true)}}>
           {Platform.OS === 'ios'
-            ? (<NavigationHandler stateNavigator={notificationsNavigator}>
+            ? (<NavigationHandler stateNavigator={notificationsNavigator} errorFallback={ErrorFallback}>
                 <NavigationStack>
                   <Scene stateKey="notifications" client={false}><Notifications /></Scene>
                   <Scene stateKey="tweet" client={false}><Tweet /></Scene>
