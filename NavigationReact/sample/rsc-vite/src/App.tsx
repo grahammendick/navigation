@@ -1,5 +1,6 @@
 import { SceneView } from 'navigation-react'
 import Shell from './Shell'
+import ErrorFallback from './ErrorFallback'
 import People from './People'
 import Person from './Person'
 import Header from './Header'
@@ -13,7 +14,7 @@ const App = async ({ url }: any) => {
         <meta name="viewport" content="width=device-width, initial-scale=1.0"></meta>
       </head>
       <body>
-        <Shell url={url}>
+        <Shell url={url} errorFallback={ErrorFallback}>
           <SceneView active={['people', 'person']} name="header">
             <Header />
           </SceneView>
