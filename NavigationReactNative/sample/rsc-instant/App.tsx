@@ -20,7 +20,7 @@ export default function App() {
             </SceneView>
           </People>
         </Scene>
-        <Scene stateKey="person">
+        <Scene stateKey="person" errorFallback={<Text>Person failed</Text>}>
           <Person>
             <SceneView name="header" client={false} fallback={null}>
               <Name />

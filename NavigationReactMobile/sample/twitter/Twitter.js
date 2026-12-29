@@ -11,7 +11,7 @@ export default () => (
     crumbStyle={[{transform: 'translateX(5%) scale(0.9)', opacity: 0},{transform: 'translateX(0) scale(1)', opacity: 1}]}
     className="scene">
     <Scene stateKey="home"><Home /></Scene>
-    <Scene stateKey="tweet"><Tweet /></Scene>
+    <Scene stateKey="tweet" errorFallback={<div>Tweet failed</div>}><Tweet /></Scene>
     <Scene stateKey="timeline"><Timeline /></Scene>
     <Scene stateKey="photo"
       unmountStyle={(data, crumbs) => !photoTweet(data, crumbs) ? [{opacity: 0}, {opacity: 1}] : [{transform: 'translateX(100%)'}, {transform: 'translateX(0)'}]}

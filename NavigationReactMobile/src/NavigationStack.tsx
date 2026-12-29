@@ -174,6 +174,6 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
     )
 }
 
-NavigationStack.Scene = ({stateKey, children}) => <SceneView active={stateKey}>{children}</SceneView>;
+NavigationStack.Scene = ({stateKey, errorFallback, children}) => <SceneView active={stateKey} errorFallback={errorFallback}>{children}</SceneView>;
 
 export default NavigationStack;

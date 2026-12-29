@@ -6,6 +6,7 @@ import {getTweet} from './data';
 
 const Tweet = () => {
   const {data} = useContext(NavigationContext);
+  if (data.id === 1) throw new Error('TWEET BOOM');
   const {account: {id: accountId, name, username, logo}, 
   id, text, photo, time, retweets, likes, replies} = getTweet(data.id)
   return (
