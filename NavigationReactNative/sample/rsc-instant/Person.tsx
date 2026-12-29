@@ -3,7 +3,6 @@ import { Children, ReactNode, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { NavigationBar } from 'navigation-react-native';
 import TitleContext from './TitleContext';
-import ClientBoom from './ClientBoom';
 
 const Person = ({children}: {children: ReactNode}) => {
   const [title, setTitle] = useState('Person');
@@ -11,7 +10,6 @@ const Person = ({children}: {children: ReactNode}) => {
   return (
     <TitleContext.Provider value={setTitle}>
       <NavigationBar title={title} />
-      <ClientBoom id={3} />
       {header}
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.person}>
         {details}

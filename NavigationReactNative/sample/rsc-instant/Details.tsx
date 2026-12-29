@@ -8,7 +8,6 @@ import Edit from './Edit';
 
 const Details = async () => {
   const {data: {id}} = useNavigationEvent();
-  if (id === 1) throw new Error('BOOM');
   const {name, dateOfBirth, email, phone} = await getPerson(id);
   return (
     <View>
