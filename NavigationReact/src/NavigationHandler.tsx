@@ -11,7 +11,7 @@ type Intercept = {resume?: () => void, commit?: () => void, signal?: AbortSignal
 type RSCFetch = {reqViews: Record<string, any>, resolve: (sceneViews: Record<string, any>) => void, resViews: Promise<any>, timeout?: ReturnType<typeof setTimeout>};
 type NavigationHandlerState = { ignoreCache?: boolean | Record<string, boolean>, rscCache?: any, rscFetching?: any, rscFetch?: RSCFetch, hasUAVisualTransition?: boolean, rscSceneViews?: Record<string, {parent: string, keys: any, view?: any}>, oldState: State, state: State, data: any, asyncData: any, stateNavigator: StateNavigator & { navigateLink: (...args: [...Parameters<StateNavigator['navigateLink']>, Intercept?]) => void } };
 
-const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNavigator, children: any}) => {
+const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavigator: StateNavigator, errorFallback?: any, children: any}) => {
     const [navigationEvent, setNavigationEvent] = useState<{data: NavigationHandlerState, stateNavigator: StateNavigator, intercept?: Intercept}>();
     const [_nextNavigationEvent, setNextNavigationEvent] = useOptimistic?.(navigationEvent) || [navigationEvent, () => {}];
     const [isPending, startTransition] = useTransition?.() || [false];
@@ -476,7 +476,7 @@ const NavigationHandler = ({stateNavigator, children}: {stateNavigator: StateNav
         });
         return offHmrReload;
     }, [navigationEvent, onHmrReload]);
-    const sceneViewContext = useMemo(() => ({ancestors: [], fetchingFn: () => false}), []);
+    const sceneViewContext = useMemo(() => ({ancestors: [], fetchingFn: () => false, errorFallback}), [errorFallback]);
     return (
         <NavigationContext.Provider value={nextNavigationEvent?.data}>
             <TransitionContext.Provider value={navigationTransition}>

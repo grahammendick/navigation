@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useMemo, useRef } from 'react';
 import type { StateNavigator, FluentNavigator } from 'navigation';
-import { NavigationHandler } from 'navigation-react';
+import { NavigationHandler, SceneView } from 'navigation-react';
+import ClientBoom from './ClientBoom';
 import createStateNavigator from './stateNavigator';
 
 const Shell = ({url, children}: {url: string, children: any}) => {
@@ -33,7 +34,14 @@ const Shell = ({url, children}: {url: string, children: any}) => {
     oldStateNavigator.current = stateNavigator;
   }, [stateNavigator]);
   return (
-    <NavigationHandler stateNavigator={stateNavigator}>
+    <NavigationHandler stateNavigator={stateNavigator} errorFallback={<div>Something went wrong</div>}>
+      <SceneView active="person">
+        <div>CLIENT ROOT</div>
+        <ClientBoom id={3} />
+        <SceneView active="person">
+          <ClientBoom id={1} />
+        </SceneView>
+      </SceneView>
       {children}
     </NavigationHandler>
   );
