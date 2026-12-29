@@ -85,7 +85,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
         ancestorFetchingFn(navigationEvent) || fetchingFn(navigationEvent)
     ), [ancestorFetchingFn, fetchingFn]);
     const sceneViewContext = useMemo(() => ({
-        ancestors: [{key: name, view: __view}, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache, active
+        ancestors: [{key: name, view: __view}, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache, active, errorFallback: undefined
     }), [name, __view, ancestors, combinedFetchingFn, keys, cache, active]);
     return (
         <ErrorBoundary errorFallback={errorFallback} onError={() => {
@@ -117,7 +117,7 @@ const SceneRSCView = (props: SceneViewProps & {active: string | string[], __view
     const {name, cache, __view} = props;
     const rendered = useRef(false);
     const keys = useRef(null);
-    const {ancestors, cache: ancestorCache, active: ancestorActive} = useContext(SceneViewContext);
+    const {ancestors, cache: ancestorCache, active: ancestorActive, errorFallback: ancestorErrorFallback} = useContext(SceneViewContext);
     const active = props.active ?? ancestorActive;
     const registerSceneView = useRootViewRegistry();
     const ancestorNavigationEvent = useNavigationEvent();
@@ -146,7 +146,7 @@ const SceneRSCView = (props: SceneViewProps & {active: string | string[], __view
     })();
     return (
         <NavigationContext.Provider value={optimistic ? ancestorNavigationEvent : navigationEvent}>
-            <SceneView {...props} active={active} cache={cache || ancestorCache} keys={keys} ancestors={ancestors} rendered={rendered.current} pending={navigationEvent !== nextNavigationEvent} />
+            <SceneView {...props} errorFallback={props.errorFallback ?? ancestorErrorFallback} active={active} cache={cache || ancestorCache} keys={keys} ancestors={ancestors} rendered={rendered.current} pending={navigationEvent !== nextNavigationEvent} />
         </NavigationContext.Provider>
     )
 }

@@ -1,4 +1,4 @@
-import { Component, Context, ReactNode, ReactElement } from 'react';
+import { Component, Context, ReactNode, ReactElement, ComponentType } from 'react';
 import { BackHandler, ImageRequireSource, ImageURISource, NativeSyntheticEvent, StyleProp, ViewStyle, TransformsStyle, ColorValue } from 'react-native';
 import { Crumb, State, StateContext, HistoryManager as NavigationHistoryManager } from 'navigation';
 import { SFSymbolURISource } from './sf-symbol';
@@ -141,6 +141,10 @@ export class NavigationStack extends Component<NavigationStackProps> { }
      * Indicates whether the RSC Scene is a client component
      */
     client?: boolean;
+    /**
+     * The content to show when the Scene errors
+     */
+    errorFallback?: ReactNode | ComponentType;
     /**
      * A Scene's to and from crumb trail style
      * @platform android

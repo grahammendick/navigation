@@ -13,7 +13,7 @@ const SceneView = ({errorFallback, client, children, ...props}: SceneViewProps) 
     const {state, stateNavigator} = useContext(NavigationContext);
     const ancestorSceneViewContext = useContext(SceneViewContext);
     const active = props.active ?? ancestorSceneViewContext.active;
-    const sceneViewContext = useMemo(() => ({...ancestorSceneViewContext, active}), [ancestorSceneViewContext, active]);
+    const sceneViewContext = useMemo(() => ({...ancestorSceneViewContext, active, errorFallback: undefined}), [ancestorSceneViewContext, active]);
     const registerSceneView = useRootViewRegistry();
     const show = active != null && state && (
         typeof active === 'string'
@@ -37,7 +37,7 @@ const SceneView = ({errorFallback, client, children, ...props}: SceneViewProps) 
     }, [registerSceneView, client, children, active]);
     if (client === false) return <SceneRSCView {...{...props, active, errorFallback, __view: children?.['type']} as any} />;
     return (
-        <ErrorBoundary errorFallback={errorFallback}>
+        <ErrorBoundary errorFallback={errorFallback ?? ancestorSceneViewContext.errorFallback}>
             <SceneViewContext.Provider value={sceneViewContext}>
                 <SceneViewInner>
                     {show ? children : null}

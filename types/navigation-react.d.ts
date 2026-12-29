@@ -125,6 +125,10 @@ export interface NavigationHandlerProps {
      */
     stateNavigator: StateNavigator;
     /**
+     * The content to show when a root View errors
+     */
+    errorFallback?: ReactNode | ComponentType;
+    /**
      * The rendered content
      */
     children: ReactNode;

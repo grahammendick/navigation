@@ -272,7 +272,7 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
                                         title={title}
                                         popped={popNative}
                                         primeRefetch={() => primeRootViews(stateKey)}
-                                        renderScene={firstLink ? ({key}) => allScenes[key] : renderScene} />
+                                        renderScene={firstLink ? ({key}) => allScenes[key] : (state, data) => <SceneView active={state.key}>{(renderScene || ((state, data) => state.renderScene(data)))(state, data)}</SceneView>} />
                                 ))}
                             </PopSync>
                         </NVNavigationStack>
@@ -285,8 +285,8 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
 
 const NVNavigationStack = global.nativeFabricUIManager ? require('./NavigationStackNativeComponent').default : requireNativeComponent('NVNavigationStack');
 
-NavigationStack.Scene = ({stateKey, client, children, ...props}) => (
-    client === false ? <SceneView active={stateKey} name={stateKey} {...{client: false, ...props} as any}>{children}</SceneView> : <SceneView active={stateKey}>{children}</SceneView>
+NavigationStack.Scene = ({stateKey, client, errorFallback, children, ...props}) => (
+    client === false ? <SceneView active={stateKey} name={stateKey} errorFallback={errorFallback} {...{client: false, ...props} as any}>{children}</SceneView> : <SceneView active={stateKey} errorFallback={errorFallback}>{children}</SceneView>
 );
 
 const styles = StyleSheet.create({

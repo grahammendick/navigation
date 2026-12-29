@@ -1,5 +1,6 @@
 import { NavigationStack, Scene } from 'navigation-react-mobile';
 import Shell from './Shell';
+import Error from './Error';
 import People from './People';
 import Person from './Person';
 
@@ -12,7 +13,7 @@ const App = async ({url}: any) => {
         <meta name="viewport" content="width=device-width, initial-scale=1.0"></meta>
       </head>
       <body>
-        <Shell url={url}>
+        <Shell url={url} errorFallback={Error}>
           <NavigationStack
             unmountStyle={[{transform: 'translateX(100%)'}, {transform: 'translateX(0)'}]}
             crumbStyle={[{transform: 'translateX(5%) scale(0.9)', opacity: 0},{transform: 'translateX(0) scale(1)', opacity: 1}]}

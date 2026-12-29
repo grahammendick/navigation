@@ -1,11 +1,12 @@
 import { NavigationStack, Scene } from 'navigation-react-native';
 import Shell from './Shell';
+import Error from './Error';
 import People from './People';
 import Person from './Person';
 
 export default function App() {
   return (
-    <Shell>
+    <Shell errorFallback={Error}>
       <NavigationStack>
         <Scene stateKey="people" client={false}>
           <People />

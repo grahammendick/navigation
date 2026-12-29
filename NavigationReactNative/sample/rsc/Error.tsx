@@ -1,0 +1,27 @@
+'use client';
+import { Pressable, ScrollView, Text } from 'react-native';
+import { NavigationBar } from 'navigation-react-native';
+import { useNavigationEvent } from 'navigation-react';
+
+const Error = () => {
+  const {data, stateNavigator} = useNavigationEvent();
+  return (
+    <>
+      <NavigationBar title="Error" />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.error}>
+        <Text>Something went wrong</Text>
+        <Pressable onPress={() => stateNavigator.refresh({...data})}>
+          <Text>Try again</Text>
+        </Pressable>
+      </ScrollView>
+    </>
+  );
+};
+
+export default Error;
+
+const styles = {
+  error: {
+    padding: 10,
+  },
+} as const;
