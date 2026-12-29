@@ -1,11 +1,11 @@
 'use client';
 import { RefreshLink } from 'navigation-react';
 
-const ErrorFallback = () => (
+const Error = () => (
   <div>
     Something went wrong
     <RefreshLink includeCurrentData historyAction="replace">Try again</RefreshLink>
   </div>
 );
 
-export default ErrorFallback;
+export default Error;

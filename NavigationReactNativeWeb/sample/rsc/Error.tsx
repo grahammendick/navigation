@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import { NavigationBar } from 'navigation-react-native';
 import { useNavigationEvent } from 'navigation-react';
 
-const ErrorFallback = () => {
+const Error = () => {
   const {data, stateNavigator} = useNavigationEvent();
   const link = stateNavigator.getRefreshLink({...data});
   return (
@@ -26,7 +26,7 @@ const ErrorFallback = () => {
   );
 };
 
-export default ErrorFallback;
+export default Error;
 
 const styles = {
   error: {
