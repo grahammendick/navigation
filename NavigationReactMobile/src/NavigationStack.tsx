@@ -138,7 +138,8 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
             navigationEvent['rscFetching'] = primeRootViews(state.key, navigationEvent['rscFetching']);
     }
     const {stateContext: {oldState}, stateContext} = stateNavigator;
-    renderScene = firstLink ? ({key}) => allScenes[key] : renderScene;
+    const renderStateScene = renderScene || ((state, data) => state.renderScene(data));
+    renderScene = firstLink ? ({key}) => allScenes[key] : (state, data) => <SceneView active={state.key}>{renderStateScene(state, data)}</SceneView>;
     const {pause, sharedEls} = getSharedElements();
     const {rest, ignorePause} = motionState;
     useEffect(() => {
