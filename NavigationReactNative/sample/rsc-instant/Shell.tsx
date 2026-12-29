@@ -4,7 +4,7 @@ import type { StateNavigator, FluentNavigator } from 'navigation';
 import { NavigationHandler } from 'navigation-react';
 import createStateNavigator from './stateNavigator';
 
-const Shell = ({children}: {children: any}) => {
+const Shell = ({errorFallback, children}: {errorFallback: any, children: any}) => {
   const oldStateNavigator = useRef<StateNavigator>(null);
   const stateNavigator = useMemo(() => {
     const stateNavigator = createStateNavigator();
@@ -31,7 +31,7 @@ const Shell = ({children}: {children: any}) => {
     oldStateNavigator.current = stateNavigator;
   }, [stateNavigator]);
   return (
-    <NavigationHandler stateNavigator={stateNavigator}>
+    <NavigationHandler stateNavigator={stateNavigator} errorFallback={errorFallback}>
       {children}
     </NavigationHandler>
   );
