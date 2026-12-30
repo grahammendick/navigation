@@ -18,7 +18,6 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
     const [, setTransitionAborted] = useState({});
     const nextNavigationEvent = !_nextNavigationEvent?.intercept?.signal?.aborted ? _nextNavigationEvent : navigationEvent;
     const navigationTransition = useMemo(() => ({navigationEvent: navigationEvent?.data, nextNavigationEvent: nextNavigationEvent?.data}), [navigationEvent, nextNavigationEvent]);
-    const rootViews = useRef({});
     const getShow = (active: string | string[], key: string) => (
         active != null && (typeof active === 'string' ? key === active : active.indexOf(key) !== -1)
     );
@@ -26,6 +25,12 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
         Object.keys(sceneViews || {}).reduce((shown, sceneViewKey) => (
             getShow(sceneViews[sceneViewKey].active, key) ? {...shown, [sceneViewKey]: sceneViews[sceneViewKey]} : shown
         ), {} as NavigationHandlerState['rscSceneViews'])
+    );
+    const getRoots = (sceneViews: NavigationHandlerState['rscSceneViews']) => (
+        Object.keys(sceneViews || {}).reduce((roots, sceneViewKey) => {
+            const {parent, active, view} = sceneViews[sceneViewKey];
+            return parent === null ? {...roots, [sceneViewKey]: {active, view}} : roots;
+        }, {} as Record<string, {active: string | string[], view?: any}>)
     );
     const committedEvent = useRef<NavigationHandlerState>(null);
     const cache = useRef([]);
@@ -129,11 +134,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
             if (history && sceneViews && window.NavigationPrecommitController)
                 return primeSceneViews(sceneViews, window.navigation.currentEntry.getState()?.['sceneViews'] || {});
             const rscSceneViews = committedEvent.current?.rscSceneViews;
-            return Object.keys(rootViews.current).reduce((rscFetching, rootKey) => {
-                const {active} = rootViews.current[rootKey];
-                if (getShow(active, state.key) && !getShow(active, oldState?.key)) rscFetching[rootKey] = false;
-                return rscFetching;
-            }, primeSceneViews(getShown(rscSceneViews, state.key), getShown(rscSceneViews, oldState?.key)));
+            return primeSceneViews(getShown(rscSceneViews, state.key), getShown(rscSceneViews, oldState?.key));
         };
         const stale = (cache.current[crumbs.length]?.stale && cache.current[crumbs.length].stateKey === state.key) || (history && crumbs.length > oldUrl?.split('crumb=').length - 1);
         const ignoreCache = !!rscCache || stale;
@@ -187,11 +188,8 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
     }, [bundler, parentNavigationEvent]);
     const primeRefetch = (sceneViewKeys: Record<string, boolean> | true = true) => {
         if (sceneViewKeys !== true) return Object.keys(sceneViewKeys).reduce((rscFetching, sceneViewKey) => ({...rscFetching, [sceneViewKey]: false}), {});
-        const {key} = navigationEvent.data.state;
-        return Object.keys(rootViews.current).reduce((rscFetching, rootKey) => {
-            if (getShow(rootViews.current[rootKey].active, key)) rscFetching[rootKey] = false;
-            return rscFetching;
-        }, {});
+        const {state: {key}, rscSceneViews} = navigationEvent.data;
+        return Object.keys(getRoots(getShown(rscSceneViews, key))).reduce((rscFetching, rootKey) => ({...rscFetching, [rootKey]: false}), {});
     };
     const fetchRSC = useCallback(async (sceneViews: Record<string, any>, action: (...args: any[]) => any = null, args: any[] = null, navigationEventData: NavigationHandlerState = nextNavigationEvent.data) => {
         const sceneViewKeys = Object.keys(sceneViews);
@@ -204,7 +202,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
         const reqViews: Record<string, any> = !action ? {} : getShown(navigationEvent.data.rscSceneViews, navigationEvent.data.state.key);
         for (const sceneViewKey of sceneViewKeys) reqViews[sceneViewKey] = {...reqViews[sceneViewKey], view: sceneViews[sceneViewKey], render: true};
         const res = await fetchServer(historyManager.getHref(nextCrumb.crumblessUrl), {
-            body: {url, oldUrl, sceneViews: reqViews, rootViews: rootViews.current, action, args},
+            body: {url, oldUrl, sceneViews: reqViews, rootViews: getRoots(committedEvent.current?.rscSceneViews), action, args},
             signal: current ? nextNavigationEvent.intercept?.signal : undefined
         });
         if (!current) return res.sceneViews;
@@ -271,17 +269,16 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
                 setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
         },
-        trackSceneView: ({key: sceneViewKey, view}: {key: string, view?: any}, sceneView: {parent: string, keys: any, active: string | string[]}, navigationEventData: NavigationHandlerState) => {
-            (navigationEventData.rscSceneViews ||= {})[sceneViewKey] = {...sceneView, view};
-            if (!getShow(sceneView.active, navigationEventData.state.key)) return;
+        trackSceneView: ({key: sceneViewKey, view}: {key: string, view?: any}, sceneView: {parent: string, keys?: any, active: string | string[]}, navigationEventData: NavigationHandlerState) => {
+            const rscSceneViews = navigationEventData.rscSceneViews ||= {};
+            const {parent, keys, active} = {keys: null, ...rscSceneViews[sceneViewKey], ...sceneView};
+            rscSceneViews[sceneViewKey] = {parent, keys, active, view};
+            if (!getShow(active, navigationEventData.state?.key)) return;
             if (typeof window === 'undefined' || !window.navigation?.currentEntry) return;
             if (navigationEventData !== navigationEvent.data || navigationEvent.intercept?.resume) return;
             if (navigationEventData.stateNavigator.stateContext.historyAction === 'none') return;
             const state = window.navigation.currentEntry.getState() || {};
-            window.navigation.updateCurrentEntry({state: {...state, sceneViews: {...state['sceneViews'], [sceneViewKey]: sceneView}}});
-        },
-        registerSceneView: ({key, view}: {key: string, view?: any}, active: string | string[]) => {
-            rootViews.current[key] = {active, view};
+            window.navigation.updateCurrentEntry({state: {...state, sceneViews: {...state['sceneViews'], [sceneViewKey]: {parent, keys}}}});
         },
         onInvalidate: (listener: (stateContext: StateContext) => void) => {
             invalidateListeners.current.add(listener);
@@ -331,11 +328,11 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
             );
             crumbCache.sceneViews[sceneViewKey] = {ancestors: new Set(ancestors), entries: [...entries.filter(entry => !matches(entry)), {navigationData, sceneView}]};
         },
-        prefetcher: async (url: string, navigationEvent: any) => {
+        prefetcher: async (url: string, navigationEventData: NavigationHandlerState) => {
             const {state: {key: stateKey}, data: navigationData} = stateNavigator.parseLink(url);
-            const crumbs = navigationEvent.stateNavigator.stateContext.crumbs.length;
+            const crumbs = navigationEventData.stateNavigator.stateContext.crumbs.length;
             const crumbPrefetches = prefetches.current[crumbs];
-            if (crumbPrefetches?.stateKey !== navigationEvent.state.key) return;
+            if (crumbPrefetches?.stateKey !== navigationEventData.state.key) return;
             if (crumbPrefetches.prefetches.some(prefetch => (
                 prefetch.stateKey === stateKey
                 && Object.keys(prefetch.navigationData).length === Object.keys(navigationData).length
@@ -352,7 +349,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
             try {
                 const crumblessUrl = stateNavigator.fluent().navigate(stateKey, navigationData).url;
                 const {flattenedSceneViews} = await fetchServer(stateNavigator.historyManager.getHref(crumblessUrl), {
-                    body: {url: crumblessUrl, rootViews: rootViews.current, prefetch: true}
+                    body: {url: crumblessUrl, rootViews: getRoots(navigationEvent.data.rscSceneViews), prefetch: true}
                 });
                 if (!flattenedSceneViews) {
                     filterPrefetches(item => item !== prefetch);
@@ -362,7 +359,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
                 for await (const {key, content: sceneView, ancestors} of flattenedSceneViews) {
                     getItem(key);
                     resolvers[key](sceneView);
-                    if (prefetches.current[crumbs] !== crumbPrefetches || crumbPrefetches.prefetches.indexOf(prefetch) === -1 || stateKey !== navigationEvent.state.key) continue;
+                    if (prefetches.current[crumbs] !== crumbPrefetches || crumbPrefetches.prefetches.indexOf(prefetch) === -1 || stateKey !== navigationEventData.state.key) continue;
                     const crumbCache = cache.current[crumbs];
                     const {entries = []} = crumbCache.sceneViews[key] || {};
                     const entry = {navigationData: null, sceneView};
