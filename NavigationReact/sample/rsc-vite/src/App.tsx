@@ -1,7 +1,9 @@
 import { SceneView } from 'navigation-react'
 import Shell from './Shell'
 import Error from './Error'
-import Layout from './Layout'
+import People from './People'
+import Person from './Person'
+import Header from './Header'
 
 const App = async ({ url }: any) => {
   return (
@@ -13,8 +15,14 @@ const App = async ({ url }: any) => {
       </head>
       <body>
         <Shell url={url} errorFallback={Error}>
-          <SceneView active={['people', 'person']} name="layout">
-            <Layout />
+          <SceneView active={['people', 'person']} name="header">
+            <Header />
+          </SceneView>
+          <SceneView active="people" name="people">
+            <People />
+          </SceneView>
+          <SceneView active="person" name="person">
+            <Person />
           </SceneView>
         </Shell>
       </body>
