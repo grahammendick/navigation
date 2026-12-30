@@ -40,5 +40,5 @@ export async function renderHTML(
   responseStream = responseStream.pipeThrough(
     injectRSCPayload(rscStream2),
   );
-  return responseStream;
+  return {htmlStream: responseStream, status: ssrErrors.size ? 500 : 200};
 }

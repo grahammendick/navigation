@@ -15,8 +15,8 @@ const get = async (request: Request) => {
   const {app} = await serverNavigator.render(<App url={serverNavigator.stateContext.url} />);
   const rscStream = renderToReadableStream({app});
   const ssrEntryModule = await import.meta.viteRsc.loadModule<typeof import('./server.ssr.tsx')>('ssr', 'index');
-  const htmlStream = await ssrEntryModule.renderHTML(rscStream);
-  return new Response(htmlStream, {headers: {'Content-type': 'text/html'}});
+  const {htmlStream, status} = await ssrEntryModule.renderHTML(rscStream);
+  return new Response(htmlStream, {status, headers: {'Content-type': 'text/html'}});
 }
 
 const post = async (request: Request) => {
@@ -42,8 +42,8 @@ const post = async (request: Request) => {
     const formState = await decodeFormState(data, formData);
     const rscStream = renderToReadableStream({app, formState});
     const ssrEntryModule = await import.meta.viteRsc.loadModule<typeof import('./server.ssr.tsx')>('ssr', 'index');
-    const htmlStream = await ssrEntryModule.renderHTML(rscStream, formState);
-    return new Response(htmlStream, {headers: {'Content-type': 'text/html'}});
+    const {htmlStream, status} = await ssrEntryModule.renderHTML(rscStream, formState);
+    return new Response(htmlStream, {status, headers: {'Content-type': 'text/html'}});
   }
 }
 
