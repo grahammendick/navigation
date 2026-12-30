@@ -54,4 +54,6 @@ const getFriends = async (id: number, gender: 'male' | 'female' | 'other') => {
     })
 }
 
-export {searchPeople, getPerson, getFriends};
+const getUser = async () => getPerson(1);
+
+export {searchPeople, getPerson, getFriends, getUser};
