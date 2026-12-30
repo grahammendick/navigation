@@ -24,6 +24,7 @@ export async function renderHTML(
         bootstrapScriptContent,
         formState,
         onError: (error, {componentStack}) => {
+          console.error(error);
           failed.set(error, componentStack?.match(/SceneView:(\S+)/)?.[1]);
         },
       });
