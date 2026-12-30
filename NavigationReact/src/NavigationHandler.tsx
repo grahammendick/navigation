@@ -225,7 +225,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
             nextNavigationEvent.data.stateNavigator.navigateLink(res.url, res.historyAction, false, undefined, stateNavigator.stateContext, nextNavigationEvent.intercept);
         } else if (invalidated) {
             startTransition(() => {
-                setNavigationEvent({data: {...nextNavigationEvent.data, ignoreCache: invalidated, rscCache: res.sceneViews, rscFetching: undefined, rscFetch: undefined}, stateNavigator: nextNavigationEvent.stateNavigator});
+                setNavigationEvent({data: {...nextNavigationEvent.data, ignoreCache: invalidated, rscCache: res.sceneViews, rscFetching: undefined, rscFetch: undefined, rscSceneViews: undefined}, stateNavigator: nextNavigationEvent.stateNavigator});
             });
         }
         return !action ? !res.url ? res.sceneViews : new Promise(() => {}) : res.data;
@@ -266,7 +266,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
                 if (navigationEventData !== navigationEvent.data) return;
             }
             startTransition(() => {
-                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined}, stateNavigator: navigationEvent.stateNavigator});
+                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: invalidated, rscCache: undefined, rscFetching: primeRefetch(invalidated), rscFetch: undefined, rscSceneViews: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
         },
         trackSceneView: ({key: sceneViewKey, view}: {key: string, view?: any}, sceneView: {parent: string, keys?: any, active: string | string[]}, navigationEventData: NavigationHandlerState) => {
@@ -484,7 +484,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
             markStale(true, navigationEvent.data);
             filterPrefetches(() => false);
             startTransition(() => {
-                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: true, rscCache: undefined, rscFetching: primeRefetch(), rscFetch: undefined}, stateNavigator: navigationEvent.stateNavigator});
+                setNavigationEvent({data: {...navigationEvent.data, ignoreCache: true, rscCache: undefined, rscFetching: primeRefetch(), rscFetch: undefined, rscSceneViews: undefined}, stateNavigator: navigationEvent.stateNavigator});
             });
         });
         return offHmrReload;
