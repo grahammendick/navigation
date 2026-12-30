@@ -1,3 +1,3 @@
 import { createContext } from 'react';
 
-export default createContext<string | null>(null);
+export default createContext(new Map<string, any>());

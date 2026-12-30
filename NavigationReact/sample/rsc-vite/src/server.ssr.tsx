@@ -13,23 +13,28 @@ export async function renderHTML(
     return use(payload).app;
   }
   const bootstrapScriptContent = `import(${JSON.stringify(getClientEntryUrl())})`;
-  const failed = new Map<any, string | undefined>();
-  const render = (error: any) => renderToReadableStream(
-    <SSRContext.Provider value={error}>
-      <SsrRoot />
-    </SSRContext.Provider>, {
-    bootstrapScriptContent,
-    formState,
-    onError: (error, {componentStack}) => {
-      failed.set(error, componentStack?.match(/SceneView:(\S+)/)?.[1]);
-    },
-  });
-  let htmlStream: ReadableStream<Uint8Array>;
-  try {
-    htmlStream = await render(null);
-  } catch (error) {
-    htmlStream = await render(failed.get(error));
-  }
+  const ssrErrors = new Map<string, any>();
+  const render = async (): Promise<ReadableStream<Uint8Array>> => {
+    const failed = new Map<any, string | undefined>();
+    try {
+      return await renderToReadableStream(
+        <SSRContext.Provider value={ssrErrors}>
+          <SsrRoot />
+        </SSRContext.Provider>, {
+        bootstrapScriptContent,
+        formState,
+        onError: (error, {componentStack}) => {
+          failed.set(error, componentStack?.match(/SceneView:(\S+)/)?.[1]);
+        },
+      });
+    } catch (error) {
+      const name = failed.get(error);
+      if (!name || ssrErrors.has(name)) throw error;
+      ssrErrors.set(name, error);
+      return render();
+    }
+  };
+  const htmlStream = await render();
   let responseStream: ReadableStream<Uint8Array> = htmlStream;
   responseStream = responseStream.pipeThrough(
     injectRSCPayload(rscStream2),
