@@ -8,7 +8,6 @@ import useRootViewRegistry from './useRootViewRegistry.js';
 import ErrorBoundary from './ErrorBoundary.js';
 import TransitionContext from './TransitionContext.js';
 import NavigationContext from './NavigationContext.js';
-import SSRContext from './SSRContext.js';
 
 const SceneViewInner = ({children, onMount, shown}) => {
     useLayoutEffect(() => {
@@ -26,7 +25,6 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
     const {state, oldState, stateNavigator: {stateContext}} = navigationEvent;
     const {oldUrl, history, crumbs} = stateContext;
     const {deserialize, trigger, getCache, setCache, trackSceneView} = useContext(RefetchContext);
-    const ssrError = useContext(SSRContext);
     const shown = useRef(false);
     const {fetchingFn: ancestorFetchingFn} = useContext(SceneViewContext);
     const ancestorFetching = ancestorFetchingFn(navigationEvent);
@@ -90,7 +88,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
         ancestors: [{key: name, view: __view}, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache, active, errorFallback: undefined
     }), [name, __view, ancestors, combinedFetchingFn, keys, cache, active]);
     return (
-        <ErrorBoundary name={name} errorFallback={errorFallback} ssrError={ssrError === name ? ssrError : null} onError={() => {
+        <ErrorBoundary name={name} errorFallback={errorFallback} onError={() => {
             shown.current = false;
         }}>
             {(() => {

@@ -1,6 +1,7 @@
-import React, { Component, ReactNode, cloneElement, createElement } from 'react';
+import React, { Component, ReactNode, cloneElement, createElement, useContext } from 'react';
 import { StateContext, StateNavigator } from 'navigation';
-import withStateNavigator from './withStateNavigator.js';
+import NavigationContext from './NavigationContext.js';
+import SSRContext from './SSRContext.js';
 
 type ErrorBoundaryProps = {stateNavigator: StateNavigator, errorFallback: ReactNode, name: string, ssrError: string | null, onError?: () => void, children: any}
 type ErrorBoundaryState = {error: Error, stateContext: StateContext};
@@ -35,4 +36,9 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
         return children;
     }
 }
-export default withStateNavigator(ErrorBoundary);
+
+export default (props: Omit<ErrorBoundaryProps, 'stateNavigator' | 'ssrError'>) => {
+    const {stateNavigator} = useContext(NavigationContext);
+    const ssrError = useContext(SSRContext);
+    return <ErrorBoundary {...props} stateNavigator={stateNavigator} ssrError={ssrError === props.name ? ssrError : null} />;
+};
