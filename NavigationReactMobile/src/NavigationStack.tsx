@@ -46,10 +46,11 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
         findRootViews(children);
         return rootViews;
     };
-    const primeRootViews = (stateKey: string, rscFetching = {}) => {
+    const primeRootViews = (stateKey: string) => {
+        const rscFetching = {};
         for(const {key: sceneViewKey, active} of getRootViews(allScenes[stateKey])) {
             if (typeof active === 'string' ? active === stateKey : active.indexOf(stateKey) !== -1)
-                rscFetching[sceneViewKey] ||= false;
+                rscFetching[sceneViewKey] = false;
         }
         return rscFetching;
     };
@@ -135,7 +136,7 @@ const NavigationStack = ({unmountStyle: unmountStyleStack, crumbStyle: crumbStyl
         const {state, oldState, oldUrl, crumbs} = stateNavigator.stateContext;
         const refresh = state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length;
         if (!refresh && allScenes[state.key])
-            navigationEvent['rscFetching'] = primeRootViews(state.key, navigationEvent['rscFetching']);
+            navigationEvent['rscFetching'] = primeRootViews(state.key);
     }
     const {stateContext: {oldState}, stateContext} = stateNavigator;
     const renderStateScene = renderScene || ((state, data) => state.renderScene(data));

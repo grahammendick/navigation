@@ -68,10 +68,11 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
         findRootViews(scene.props.children);
         return rootViews;
     };
-    const primeRootViews = (stateKey: string, rscFetching = {}) => {
+    const primeRootViews = (stateKey: string) => {
+        const rscFetching = {};
         for (const {key: sceneViewKey, active} of getRootViews(allScenes[stateKey])) {
             if (typeof active === 'string' ? active === stateKey : active.indexOf(stateKey) !== -1)
-                rscFetching[sceneViewKey] ||= false;
+                rscFetching[sceneViewKey] = false;
         }
         return rscFetching;
     };
@@ -219,7 +220,7 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
         const {oldState, oldUrl} = stateNavigator.stateContext;
         const refreshNav = state === oldState && oldUrl?.split('crumb=').length - 1 === crumbs.length;
         if (!refreshNav && allScenes[state.key])
-            navigationEvent['rscFetching'] = primeRootViews(state.key, navigationEvent['rscFetching']);
+            navigationEvent['rscFetching'] = primeRootViews(state.key);
         return {keys, refresh, counter: (counter + 1) % 1000};
     }, [stateNavigator]);
     const rest = restNavigator === stateNavigator || stateNavigator.stateContext.history || refresh;
