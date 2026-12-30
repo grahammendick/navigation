@@ -5,6 +5,7 @@ import { SceneTitle } from 'navigation-react-mobile';
 const People = ({children}: any) => {
   const { data, stateNavigator } = useNavigationEvent();
   const { name } = data;
+  if (data.page === 2) throw new Error('People failed');
   return (
     <>
       <SceneTitle>People</SceneTitle>
