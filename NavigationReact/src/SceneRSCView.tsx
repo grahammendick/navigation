@@ -88,7 +88,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
         ancestors: [{key: name, view: __view}, ...ancestors], fetchingFn: combinedFetchingFn, keys, cache, active, errorFallback: undefined
     }), [name, __view, ancestors, combinedFetchingFn, keys, cache, active]);
     return (
-        <ErrorBoundary name={name} errorFallback={errorFallback} onError={() => {
+        <ErrorBoundary errorFallback={errorFallback} onError={() => {
             shown.current = false;
         }}>
             {(() => {

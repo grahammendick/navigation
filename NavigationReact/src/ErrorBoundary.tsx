@@ -1,9 +1,9 @@
-import React, { Component, ReactNode, cloneElement, createElement, useContext } from 'react';
+import React, { Component, ReactNode, cloneElement, createElement, useContext, useId } from 'react';
 import { StateContext, StateNavigator } from 'navigation';
 import NavigationContext from './NavigationContext.js';
 import SSRContext from './SSRContext.js';
 
-type ErrorBoundaryProps = {stateNavigator: StateNavigator, errorFallback: ReactNode, name: string, ssrError: any, onError?: () => void, children: any}
+type ErrorBoundaryProps = {stateNavigator: StateNavigator, errorFallback: ReactNode, id: string, ssrError: any, onError?: () => void, children: any}
 type ErrorBoundaryState = {error: Error, stateContext: StateContext};
 
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -22,7 +22,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
         this.props.onError?.();
     }
     render() {        
-        const {errorFallback, name, ssrError, children} = this.props;
+        const {errorFallback, id, ssrError, children} = this.props;
         const error = this.state.error || (errorFallback && ssrError);
         if (error) {
             if (!errorFallback) throw error;
@@ -30,15 +30,16 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
         }
         if (typeof window === 'undefined' && errorFallback) {
             const Marker = ({children}) => children;
-            Object.defineProperty(Marker, 'name', {value: `SceneView:${name}`});
+            Object.defineProperty(Marker, 'name', {value: `SceneView:${id}`});
             return <Marker>{children}</Marker>;
         }
         return children;
     }
 }
 
-export default (props: Omit<ErrorBoundaryProps, 'stateNavigator' | 'ssrError'>) => {
+export default (props: Omit<ErrorBoundaryProps, 'stateNavigator' | 'id' | 'ssrError'>) => {
     const {stateNavigator} = useContext(NavigationContext);
     const ssrErrors = useContext(SSRContext);
-    return <ErrorBoundary {...props} stateNavigator={stateNavigator} ssrError={ssrErrors.get(props.name)} />;
+    const id = useId?.();
+    return <ErrorBoundary {...props} stateNavigator={stateNavigator} id={id} ssrError={ssrErrors.get(id)} />;
 };
