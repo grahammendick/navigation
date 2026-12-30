@@ -29,9 +29,9 @@ export async function renderHTML(
         },
       });
     } catch (error) {
-      const name = failed.get(error);
-      if (!name || ssrErrors.has(name)) throw error;
-      ssrErrors.set(name, error);
+      const id = failed.get(error);
+      if (!id || ssrErrors.has(id)) throw error;
+      ssrErrors.set(id, error);
       return render();
     }
   };
