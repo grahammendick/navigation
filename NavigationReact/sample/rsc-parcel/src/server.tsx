@@ -26,8 +26,8 @@ app.get('*', async (req, res, next) => {
     }
     if (serverNavigator.stateContext.oldUrl) return res.redirect(302, serverNavigator.stateContext.url);
     const {app} = await serverNavigator.render(<App url={serverNavigator.stateContext.url} />);
-    const htmlStream = await renderHTML(renderToReadableStream({app}), (App as any).bootstrapScript);
-    res.set('Content-Type', 'text/html');
+    const {htmlStream, status} = await renderHTML(renderToReadableStream({app}), (App as any).bootstrapScript);
+    res.status(status).set('Content-Type', 'text/html');
     Readable.fromWeb(htmlStream as NodeReadableStream).pipe(res);
   } catch (e) {
     next(e);
@@ -67,8 +67,8 @@ app.post('*', async (req, res, next) => {
       const {app, data} = await serverNavigator.render(<App url={url} />);
       if (serverNavigator.stateContext.oldUrl) return res.redirect(303, serverNavigator.stateContext.url);
       const formState = await decodeFormState(data, formData);
-      const htmlStream = await renderHTML(renderToReadableStream({app, formState}), (App as any).bootstrapScript, formState);
-      res.set('Content-Type', 'text/html');
+      const {htmlStream, status} = await renderHTML(renderToReadableStream({app, formState}), (App as any).bootstrapScript, formState);
+      res.status(status).set('Content-Type', 'text/html');
       Readable.fromWeb(htmlStream as NodeReadableStream).pipe(res);
     }
   } catch (e) {

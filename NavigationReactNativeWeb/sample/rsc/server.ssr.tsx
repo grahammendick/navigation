@@ -2,6 +2,7 @@ import { use } from 'react';
 import { renderToReadableStream } from 'react-dom/server.edge';
 import { createFromReadableStream, encodeReply } from 'react-server-dom-webpack/client';
 import { StyleSheet } from 'react-native';
+import { SSRContext } from 'navigation-react';
 
 const origin = (globalThis as any).__NAVIGATION_ORIGIN__ || 'http://localhost:8081';
 const ref = (id: string) => ({id: `${id}?platform=web&env=node`, chunks: [id, ''], async: true});
@@ -21,9 +22,27 @@ export async function renderHTML(url: string) {
   function SsrRoot() {
     return use(payload)._value.app;
   }
-  const stream = await renderToReadableStream(<SsrRoot />, {
-    onError: (e: any) => console.log('SSR onError', e?.stack?.split('\n').slice(0, 6).join('\n') || e)
-  });
+  const ssrErrors = new Map<string, any>();
+  const render = async (): Promise<ReadableStream<Uint8Array>> => {
+    const failed = new Map<any, string | undefined>();
+    try {
+      return await renderToReadableStream(
+        <SSRContext.Provider value={ssrErrors}>
+          <SsrRoot />
+        </SSRContext.Provider>, {
+        onError: (error: any, {componentStack}) => {
+          console.log('SSR onError', error?.stack?.split('\n').slice(0, 6).join('\n') || error);
+          failed.set(error, componentStack?.match(/SceneView:(\S+)/)?.[1]);
+        },
+      });
+    } catch (error) {
+      const id = failed.get(error);
+      if (!id || ssrErrors.has(id)) throw error;
+      ssrErrors.set(id, error);
+      return render();
+    }
+  };
+  const stream = await render();
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const rscDecoder = new TextDecoder();
@@ -53,7 +72,7 @@ export async function renderHTML(url: string) {
     }
     return {id, textContent, added};
   };
-  return {stream: stream.pipeThrough(new TransformStream({
+  return {status: ssrErrors.size ? 500 : 200, stream: stream.pipeThrough(new TransformStream({
     transform(chunk, controller) {
       if (head !== null) {
         head += decoder.decode(chunk, {stream: true});

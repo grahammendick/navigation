@@ -171,28 +171,40 @@ async function renderApp(req, res, next) {
         return React.use(cachedResult).app;
       };
       const {injectRSCPayload} = await import('rsc-html-stream/server');
+      const {SSRContext} = await import('navigation-react');
       // Render it into HTML by resolving the client components
       res.set('Content-type', 'text/html');
-      const {pipe} = renderToPipeableStream(React.createElement(Root), {
-        bootstrapScripts: mainJSChunks.map(filename => '/' + filename),
-        formState,
-        onShellReady() {
-          const htmlStream = new PassThrough();
-          pipe(htmlStream);
-          Readable.fromWeb(
-            Readable.toWeb(htmlStream).pipeThrough(injectRSCPayload(rscStream3))
-          ).pipe(res);
-        },
-        onShellError(error) {
-          const {pipe: pipeError} = renderToPipeableStream(
-            React.createElement('html', null, React.createElement('body')),
-            {
-              bootstrapScripts: mainJSChunks.map(filename => '/' + filename),
+      const ssrErrors = new Map();
+      const render = () => {
+        const failed = new Map();
+        const {pipe} = renderToPipeableStream(
+          React.createElement(SSRContext.Provider, {value: ssrErrors}, React.createElement(Root)), {
+          bootstrapScripts: mainJSChunks.map(filename => '/' + filename),
+          formState,
+          onShellReady() {
+            res.status(ssrErrors.size ? 500 : 200);
+            const htmlStream = new PassThrough();
+            pipe(htmlStream);
+            Readable.fromWeb(
+              Readable.toWeb(htmlStream).pipeThrough(injectRSCPayload(rscStream3))
+            ).pipe(res);
+          },
+          onError(error, {componentStack}) {
+            console.error(error);
+            failed.set(error, componentStack?.match(/SceneView:(\S+)/)?.[1]);
+          },
+          onShellError(error) {
+            const id = failed.get(error);
+            if (!id || ssrErrors.has(id)) {
+              res.status(500).end();
+              return;
             }
-          );
-          pipeError(res);
-        },
-      });
+            ssrErrors.set(id, error);
+            render();
+          },
+        });
+      };
+      render();
     } catch (e) {
       console.error(`Failed to SSR: ${e.stack}`);
       res.statusCode = 500;

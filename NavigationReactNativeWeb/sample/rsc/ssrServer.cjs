@@ -48,7 +48,7 @@ http.createServer(async (request, response) => {
     const {status, location, stream} = await ssr.renderHTML(request.url);
     if (status === 404) { response.writeHead(404); return response.end('Not Found'); }
     if (status === 302) { response.writeHead(302, {location}); return response.end(); }
-    response.writeHead(200, {'content-type': 'text/html'}); require('stream').Readable.fromWeb(stream).pipe(response);
+    response.writeHead(status, {'content-type': 'text/html'}); require('stream').Readable.fromWeb(stream).pipe(response);
   } catch (e) {
     console.log('SSR ERR', e.stack);
     response.writeHead(500); response.end(String(e.stack));

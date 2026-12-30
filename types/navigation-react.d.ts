@@ -61,6 +61,11 @@ export var BundlerContext: Context<{
 }>;
 
 /**
+ * The context for server side rendering
+ */
+export var SSRContext: Context<Map<string, any>>;
+
+/**
  * Creates RSC View fetcher from the bundler
  */
 export function createFetchRSC(bundler: {

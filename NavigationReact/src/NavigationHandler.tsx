@@ -163,14 +163,18 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
     const hydrating = useSyncExternalStore?.(useCallback(() => () => {}, []), () => false, () => true) ?? false;
     if (!navigationEvent) {
         const {data} = raiseNavigationEvent();
-        if (hydrating) data['hydrating'] = true;
+        if (hydrating && bundler.fetchRSC) bundler['hydrating'] = true;
+        if (hydrating || bundler['hydrating']) data['hydrating'] = true;
         const {url} = data.stateNavigator.stateContext;
         const rscCaches = (parentNavigationEvent.state ? (parentNavigationEvent['rscCache'] ||= {}) : bundler.fetchRSC ? bundler : {})['rscCaches'] ||= {};
         if (rscCaches[url]) data.rscCache = rscCaches[url];
         else rscCaches[url] = data.rscCache ||= {};
     }
     useEffect(() => {
-        if (!parentNavigationEvent.state) delete bundler['rscCaches'];
+        if (!parentNavigationEvent.state) {
+            delete bundler['rscCaches'];
+            delete bundler['hydrating'];
+        }
     }, [bundler, parentNavigationEvent]);
     const primeRefetch = (sceneViewKeys: Record<string, boolean> | true = true) => {
         if (sceneViewKeys !== true) return Object.keys(sceneViewKeys).reduce((rscFetching, sceneViewKey) => ({...rscFetching, [sceneViewKey]: false}), {});
