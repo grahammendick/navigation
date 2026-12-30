@@ -39,7 +39,7 @@ const SceneView = ({errorFallback, client, children, ...props}: SceneViewProps) 
     }, [registerSceneView, client, children, active]);
     if (client === false) return <SceneRSCView {...{...props, active, errorFallback, __view: children?.['type']} as any} />;
     return (
-        <ErrorBoundary errorFallback={errorFallback ?? ancestorSceneViewContext.errorFallback} ssrError={ssrError}>
+        <ErrorBoundary name={props.name} errorFallback={errorFallback ?? ancestorSceneViewContext.errorFallback} ssrError={ssrError === props.name ? ssrError : null}>
             <SceneViewContext.Provider value={sceneViewContext}>
                 <SceneViewInner>
                     {show ? children : null}

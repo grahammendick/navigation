@@ -13,18 +13,22 @@ export async function renderHTML(
     return use(payload).app;
   }
   const bootstrapScriptContent = `import(${JSON.stringify(getClientEntryUrl())})`;
-  const render = (error: boolean) => renderToReadableStream(
+  const failed = new Map<any, string | undefined>();
+  const render = (error: any) => renderToReadableStream(
     <SSRContext.Provider value={error}>
       <SsrRoot />
     </SSRContext.Provider>, {
     bootstrapScriptContent,
     formState,
+    onError: (error, {componentStack}) => {
+      failed.set(error, componentStack?.match(/SceneView:(\S+)/)?.[1]);
+    },
   });
   let htmlStream: ReadableStream<Uint8Array>;
   try {
-    htmlStream = await render(false);
-  } catch {
-    htmlStream = await render(true);
+    htmlStream = await render(null);
+  } catch (error) {
+    htmlStream = await render(failed.get(error));
   }
   let responseStream: ReadableStream<Uint8Array> = htmlStream;
   responseStream = responseStream.pipeThrough(
