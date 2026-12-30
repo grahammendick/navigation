@@ -2,8 +2,7 @@
 import { useNavigationEvent } from 'navigation-react';
 
 const Header = ({children}: any) => {
-  const {state, data: {id}} = useNavigationEvent();
-  if (id === 9 || id === 99) throw new Error('Header failed');
+  const {state} = useNavigationEvent();
   return state.key === 'people' ? (
     <>
       <title>People</title>

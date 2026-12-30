@@ -6,7 +6,6 @@ import { NavigationBar, CoordinatorLayout, CollapsingBar } from 'navigation-reac
 import Tweets from './Tweets';
 
 const Profile = ({id, name, username, logo, bio, colors, followers, following, tweets}: any) => {
-  if (typeof window === 'undefined' && id === 2) throw new Error('Profile failed');
   const {stateNavigator} = useNavigationEvent();
   const [offset] = useState(() => new Animated.Value(0));
   const scale = offset.interpolate({

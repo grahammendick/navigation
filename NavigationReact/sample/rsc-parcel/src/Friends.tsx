@@ -4,7 +4,6 @@ import { getFriends } from './data';
 
 const Friends = async () => {
   const {data: {show, id, gender}} = useNavigationEvent();
-  if (show && id === 11) throw new Error('Friends failed');
   const friends = show ? await getFriends(id, gender) : null;
   return show && (
     <ul>

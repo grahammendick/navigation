@@ -5,7 +5,6 @@ import Pager from './Pager';
 
 const List = async () => {
   const {data: {name, page, size, sort}} = useNavigationEvent();
-  if (page === 2) throw new Error('List failed');
   const {people, count} = await searchPeople(name, page, size, sort);
   return (
     <>

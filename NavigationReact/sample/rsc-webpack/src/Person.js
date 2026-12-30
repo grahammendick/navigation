@@ -9,7 +9,6 @@ import updateName from "./updateName.js";
 
 const Person = async () => {
   const {data: {id}} = useNavigationEvent();
-  if (id === 12) throw new Error('Person failed');
   const {name, dateOfBirth, email, phone} = await getPerson(id);
   return (
     <>
