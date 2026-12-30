@@ -2,7 +2,7 @@ import React, { Component, ReactNode, cloneElement, createElement } from 'react'
 import { StateContext, StateNavigator } from 'navigation';
 import withStateNavigator from './withStateNavigator.js';
 
-type ErrorBoundaryProps = {stateNavigator: StateNavigator, errorFallback: ReactNode, onError?: () => void, children: any}
+type ErrorBoundaryProps = {stateNavigator: StateNavigator, errorFallback: ReactNode, ssrError: boolean, onError?: () => void, children: any}
 type ErrorBoundaryState = {error: Error, stateContext: StateContext};
 
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -21,8 +21,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
         this.props.onError?.();
     }
     render() {        
-        const {errorFallback, children} = this.props;
-        const {error} = this.state;
+        const {errorFallback, ssrError, children} = this.props;
+        const error = this.state.error || (errorFallback && ssrError);
         if (error) {
             if (!errorFallback) throw error;
             return typeof errorFallback !== 'function' ? cloneElement(errorFallback as any, {error}) : createElement(errorFallback, {error});

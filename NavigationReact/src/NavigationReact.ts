@@ -1,6 +1,7 @@
 ﻿import NavigationContext from './NavigationContext.js';
 import TransitionContext from './TransitionContext.js';
 import BundlerContext from './BundlerContext.js';
+import SSRContext from './SSRContext.js';
 import createFetchRSC from './createFetchRSC.js';
 import NavigationHandler from './NavigationHandler.js';
 import NavigationBackLink from './NavigationBackLink.js';
@@ -15,4 +16,4 @@ import usePrefetch from './usePrefetch.js';
 import useRootViewRegistry from './useRootViewRegistry.js';
 import RefetchContext from './RefetchContext.js';
 
-export { NavigationContext, TransitionContext, BundlerContext, NavigationHandler, NavigationBackLink, NavigationLink, RefreshLink, FluentLink, SceneView, useNavigationEvent, useScene, useInvalidate, usePrefetch, useRootViewRegistry, createFetchRSC, RefetchContext };
+export { NavigationContext, TransitionContext, BundlerContext, SSRContext, NavigationHandler, NavigationBackLink, NavigationLink, RefreshLink, FluentLink, SceneView, useNavigationEvent, useScene, useInvalidate, usePrefetch, useRootViewRegistry, createFetchRSC, RefetchContext };

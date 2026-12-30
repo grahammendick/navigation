@@ -1,6 +1,7 @@
 import { use, type ReactNode } from 'react';
 import { createFromReadableStream, getClientEntryUrl } from '@vitejs/plugin-rsc/ssr';
 import { renderToReadableStream } from 'react-dom/server.edge';
+import { SSRContext } from 'navigation-react';
 import { injectRSCPayload } from 'rsc-html-stream/server';
 
 export async function renderHTML(
@@ -12,10 +13,19 @@ export async function renderHTML(
     return use(payload).app;
   }
   const bootstrapScriptContent = `import(${JSON.stringify(getClientEntryUrl())})`;
-  const htmlStream = await renderToReadableStream(<SsrRoot />, {
+  const render = (error: boolean) => renderToReadableStream(
+    <SSRContext.Provider value={error}>
+      <SsrRoot />
+    </SSRContext.Provider>, {
     bootstrapScriptContent,
     formState,
   });
+  let htmlStream: ReadableStream<Uint8Array>;
+  try {
+    htmlStream = await render(false);
+  } catch {
+    htmlStream = await render(true);
+  }
   let responseStream: ReadableStream<Uint8Array> = htmlStream;
   responseStream = responseStream.pipeThrough(
     injectRSCPayload(rscStream2),
