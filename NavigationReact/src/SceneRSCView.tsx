@@ -123,7 +123,7 @@ const SceneRSCView = (props: SceneViewProps & {active: string | string[], __view
     const ancestorNavigationEvent = useNavigationEvent();
     const {navigationEvent, nextNavigationEvent} = useContext(TransitionContext);
     useLayoutEffect(() => {
-        registerSceneView({key: name, view: __view}, active);
+        registerSceneView({key: name, view: __view}, active, keys.current);
     }, [registerSceneView, name, __view, active]);
     useEffect(() => {
         rendered.current = true;
