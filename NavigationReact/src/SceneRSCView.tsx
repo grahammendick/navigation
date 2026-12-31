@@ -96,8 +96,8 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
                     <SceneViewContext.Provider value={sceneViewContext}>
                         <SceneViewInner shown={shown} onMount={() => {
                             renderedSceneView.current = sceneView;
-                            renderedUrl.current = stateContext.nextCrumb.crumblessUrl;
                             if (pending) return;
+                            renderedUrl.current = stateContext.nextCrumb.crumblessUrl;
                             if (cache && sceneView && keys.current) {
                                 const navigationData = {};
                                 for (const key of keys.current.data) navigationData[key] = navigationEvent.data[key];
