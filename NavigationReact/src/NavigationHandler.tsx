@@ -141,7 +141,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
             const rscSceneViews = committedEvent.current?.rscSceneViews;
             return primeSceneViews(getActive(rscSceneViews, state.key), getActive(rscSceneViews, oldState?.key));
         };
-        const stale = (cache.current[crumbs.length]?.stale && cache.current[crumbs.length].stateKey === state.key) || (history && crumbs.length > oldUrl?.split('crumb=').length - 1);
+        const stale = cache.current[crumbs.length]?.stale && cache.current[crumbs.length].stateKey === state.key;
         const ignoreCache = !!rscCache || stale;
         const rscFetching = oldUrl && !refresh ? prime() : undefined;
         const nextNavigationEvent = {data: {oldState, state, data, asyncData, stateNavigator: asyncNavigator, rscCache, ignoreCache, rscFetching, hasUAVisualTransition: intercept.hasUAVisualTransition}, stateNavigator, intercept};

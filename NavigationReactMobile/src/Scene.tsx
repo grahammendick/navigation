@@ -64,6 +64,7 @@ class Scene extends React.Component<SceneProps & {navigationEvent: NavigationEve
         return true;
     }
     onNavigate(_oldState, _state, _data, _asyncData, stateContext) {
+        if (this.props.crumb > stateContext.crumbs.length) this.setState({stale: true});
         this.checkStale(stateContext);
     }
     checkStale(stateContext) {
