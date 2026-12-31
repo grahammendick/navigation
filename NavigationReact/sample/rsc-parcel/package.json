@@ -25,12 +25,12 @@
     "@types/react-dom": "^19",
     "express": "^4.18.2",
     "navigation": "^6.8.0",
-    "navigation-react": "^4.28.2",
+    "navigation-react": "^4.29.0",
     "parcel": "^2.14.1",
     "process": "^0.11.10",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "react-server-dom-parcel": "19.2.6"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-parcel": "19.3.1"
   },
   "@parcel/resolver-default": {
     "packageExports": true
