@@ -103,7 +103,7 @@ const SceneView = ({active, name, __view, ancestors, rendered, pending, fallback
                                 for (const key of keys.current.data) navigationData[key] = navigationEvent.data[key];
                                 setCache(name, navigationEvent, navigationData, sceneView, sceneViewContext.ancestors.map(({key}) => key));
                             }
-                            if (sceneView) trackSceneView({key: name, view: __view}, {parent: ancestors[0]?.key ?? null, keys: keys.current}, navigationEvent);
+                            trackSceneView({key: name, view: __view}, {parent: ancestors[0]?.key ?? null, keys: keys.current, active}, navigationEvent);
                         }}>{sceneView}</SceneViewInner>
                     </SceneViewContext.Provider>
                 );
@@ -123,7 +123,7 @@ const SceneRSCView = (props: SceneViewProps & {active: string | string[], __view
     const ancestorNavigationEvent = useNavigationEvent();
     const {navigationEvent, nextNavigationEvent} = useContext(TransitionContext);
     useLayoutEffect(() => {
-        registerSceneView({key: name, view: __view}, active);
+        registerSceneView({key: name, view: __view}, active, keys.current);
     }, [registerSceneView, name, __view, active]);
     useEffect(() => {
         rendered.current = true;
