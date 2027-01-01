@@ -172,6 +172,9 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
         int currentCrumb = oldCrumb;
         if (crumb < currentCrumb) {
             FragmentManager fragmentManager = fragment.getChildFragmentManager();
+            Fragment top = fragmentManager.findFragmentById(fragmentContainerView.getId());
+            if (top != null)
+                fragmentManager.beginTransaction().show(top).commitNowAllowingStateLoss();
             SceneFragment fragment = (SceneFragment) fragmentManager.findFragmentByTag(oldKeys.getString(oldCrumb));
             ArrayList<Pair<SharedElementView, String>> sharedElements = fragment != null ? getOldSharedElements(currentCrumb, crumb, fragment) : null;
             SceneFragment prevFragment = (SceneFragment) fragmentManager.findFragmentByTag(keys.getString(crumb));
@@ -192,6 +195,9 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
         }
         if (crumb > currentCrumb) {
             final FragmentManager fragmentManager = fragment.getChildFragmentManager();
+            Fragment top = fragmentManager.findFragmentById(fragmentContainerView.getId());
+            if (top != null)
+                fragmentManager.beginTransaction().show(top).commitNowAllowingStateLoss();
             int enter = getAnimationResourceId(currentActivity, enterAnim);
             int exit = getAnimationResourceId(currentActivity, exitAnim);
             if (exit == 0 && exitAnim != null)
@@ -272,6 +278,9 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
             int popEnter = getAnimationResourceId(currentActivity, scene.enterAnim);
             int popExit = getAnimationResourceId(currentActivity, scene.exitAnim);
             FragmentManager fragmentManager = fragment.getChildFragmentManager();
+            Fragment top = fragmentManager.findFragmentById(fragmentContainerView.getId());
+            if (top != null)
+                fragmentManager.beginTransaction().show(top).commitNowAllowingStateLoss();
             SceneFragment prevFragment = (SceneFragment) fragmentManager.findFragmentByTag(oldKeys.getString(oldCrumb));
             if (prevFragment != null) {
                 prevFragment.setExitTransition(exitTrans);
