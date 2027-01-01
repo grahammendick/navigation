@@ -255,6 +255,7 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
                             onStartShouldSetResponderCapture={() => { makePrimary?.(); return false; }}
                             onClickCapture={makePrimary}>
                             <PopSync<{crumb: number, url: string, stateKey: string}>
+                                restKey={restNavigator}
                                 data={crumbs.concat(nextCrumb || []).map(({url, state: {key: stateKey}}, crumb) => ({crumb, url, stateKey}))}
                                 getKey={({crumb}) => keys[crumb]}>
                                 {(scenes, popNative) => scenes.map(({key, data: {crumb, url, stateKey}}) => (

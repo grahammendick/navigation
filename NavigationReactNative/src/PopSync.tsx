@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { Platform } from 'react-native';
-type PopSyncProps<T> = {data: T[], getKey: any, children: (items: {key: string, data: T}[], popNative: (key: string) => void) => React.ReactElement<any>[]};
+type PopSyncProps<T> = {restKey: any, data: T[], getKey: any, children: (items: {key: string, data: T}[], popNative: (key: string) => void) => React.ReactElement<any>[]};
 
 class PopSync<T> extends React.Component<PopSyncProps<T>, any> {
     constructor(props) {
@@ -9,10 +9,12 @@ class PopSync<T> extends React.Component<PopSyncProps<T>, any> {
         this.state = {items: [], data: null, nativePopped: {}};
         this.popNative = this.popNative.bind(this);
     }
-    static getDerivedStateFromProps(props, {items: prevItems, data: prevData, nativePopped}) {
-        var {data, getKey} = props;
+    static getDerivedStateFromProps(props, {items: prevItems, data: prevData, nativePopped, restKey: prevRestKey}) {
+        var {restKey, data, getKey} = props;
+        if (restKey !== prevRestKey)
+            nativePopped = {};
         if (data === prevData)
-            return null;
+            return restKey !== prevRestKey ? {nativePopped, restKey} : null;
         var dataByKey = data.reduce((acc, item, index) => ({...acc, [getKey(item)]: {...item, index}}), {});
         var itemsByKey = prevItems.reduce((acc, item) => ({...acc, [item.key]: item}), {});
         var items = prevItems
@@ -32,7 +34,7 @@ class PopSync<T> extends React.Component<PopSyncProps<T>, any> {
             )
             .sort((a, b) => a.index - b.index);
         nativePopped = Object.keys(nativePopped).reduce((acc, key) => dataByKey[key] ? {...acc, [key]: true} : acc, {});
-        return {items, data, nativePopped};
+        return {items, data, nativePopped, restKey};
     }
     popNative(key: string) {
         this.setState(({items: prevItems, data, nativePopped}) => {
