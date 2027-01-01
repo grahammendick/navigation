@@ -473,11 +473,14 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
     }
 
     void onRest(int crumb) {
-        if (nativeEventCount != mostRecentEventCount)
+        int eventCount = 0;
+        if (nativeEventCount != mostRecentEventCount && crumb < oldCrumb) {
             oldCrumb = crumb;
+            eventCount = nativeEventCount;
+        }
         ReactContext reactContext = (ReactContext) getContext();
         EventDispatcher eventDispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactContext, getId());
-        eventDispatcher.dispatchEvent(new NavigationStackView.RestEvent(getId(), crumb, crumb < keys.size() - 1 ? nativeEventCount : 0));
+        eventDispatcher.dispatchEvent(new NavigationStackView.RestEvent(getId(), crumb, eventCount));
     }
 
     @Override

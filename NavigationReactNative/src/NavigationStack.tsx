@@ -123,9 +123,9 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
                 resumeNavigationRef.current();
                 resumeNavigationRef.current = null;
             }
-        } else if (crumbs.length === nativeEvent.crumb) {
-            setRestNavigator(stateNavigator);
         }
+        if (crumbs.length === nativeEvent.crumb)
+            setRestNavigator(stateNavigator);
     }
     const sceneProps = ({key}: State) => firstLink ? allScenes[key].props : null;
     const returnOrCall = (item, ...args) => typeof item !== 'function' ? item : item(...args);
