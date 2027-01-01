@@ -20,9 +20,9 @@ class Scene extends React.Component<SceneProps & {navigationEvent: NavigationEve
         primeRefetch: () => {}
     }
     static getDerivedStateFromProps(props: SceneProps & {navigationEvent: NavigationEvent, navigationTransition: {navigationEvent: NavigationEvent, nextNavigationEvent: NavigationEvent}}, {navigationEvent: stateNavigationEvent, stale}: SceneState) {
-        var {url, navigationEvent, navigationTransition} = props;
+        var {url, navigationEvent, navigationTransition, unmounted} = props;
         var {url: currentUrl, state} = navigationEvent.stateNavigator.stateContext;
-        if (!state || url !== currentUrl) return null;
+        if (!state || url !== currentUrl) return unmounted ? {stale: true} : null;
         if (stateNavigationEvent?.['refetching']) {
             navigationEvent['ignoreCache'] = true;
             navigationEvent['rscCache'] = stateNavigationEvent['rscCache'] ||= {};
