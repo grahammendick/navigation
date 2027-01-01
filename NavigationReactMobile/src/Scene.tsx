@@ -19,7 +19,7 @@ class Scene extends React.Component<SceneProps & {navigationEvent: NavigationEve
         renderScene: (state: State, data: any) => state.renderScene(data),
         primeRefetch: () => {}
     }
-    static getDerivedStateFromProps(props: SceneProps & {navigationEvent: NavigationEvent, navigationTransition: {navigationEvent: NavigationEvent, nextNavigationEvent: NavigationEvent}}, {navigationEvent: stateNavigationEvent, stale}: SceneState) {
+    static getDerivedStateFromProps(props: SceneProps & {navigationEvent: NavigationEvent, navigationTransition: {navigationEvent: NavigationEvent, nextNavigationEvent: NavigationEvent}}, {navigationEvent: stateNavigationEvent, navigationTransition: stateNavigationTransition, stale}: SceneState) {
         var {url, navigationEvent, navigationTransition, unmounted} = props;
         var {url: currentUrl, state} = navigationEvent.stateNavigator.stateContext;
         if (!state || url !== currentUrl) return unmounted ? {stale: true} : null;
@@ -28,6 +28,8 @@ class Scene extends React.Component<SceneProps & {navigationEvent: NavigationEve
             navigationEvent['rscCache'] = stateNavigationEvent['rscCache'] ||= {};
         }
         if (stale && navigationEvent !== stateNavigationEvent) navigationEvent['ignoreCache'] = true;
+        if (stateNavigationTransition && navigationEvent !== navigationTransition.navigationEvent)
+            navigationTransition = {...navigationTransition, navigationEvent: stateNavigationTransition.navigationEvent};
         return {navigationEvent, navigationTransition, stale: false};
     }
     componentDidMount() {
