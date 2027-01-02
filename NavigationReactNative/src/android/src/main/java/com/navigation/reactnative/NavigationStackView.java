@@ -237,7 +237,7 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
                 boolean nonAnimatedPopEnter = (sharedElements != null || scene.exitTrans != null) && scene.enterTrans == null;
                 if (sharedElements == null)
                     fragmentTransaction.setCustomAnimations(!nonAnimatedEnter ? (enterAnimator != null ? 0 : enter) : 0, exitAnimator != null ? 0 : exit, !nonAnimatedPopEnter ? (scene.enterAnimator != null ? -1 : popEnter) : 0, scene.exitAnimator != null ? -1 : popExit);
-                SceneFragment fragment = new SceneFragment(scene, getSharedElementSet(sharedElementNames), containerTransform);
+                SceneFragment fragment = new SceneFragment(scene, sharedElements != null ? getSharedElementSet(sharedElementNames) : null, containerTransform);
                 fragment.setEnterTransition(enterTrans);
                 fragment.enterAnimator = !nonAnimatedEnter ? enterAnimator : null;
                 fragment.setReturnTransition(scene.exitTrans);
@@ -350,12 +350,12 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
         final HashMap<String, SharedElementView> oldSharedElementsMap = getSharedElementMap(sceneFragment.getScene());
         ReadableArray sharedElementNames = sceneFragment.getScene().sharedElementNames;
         boolean containerTransform = sceneFragment.getScene().containerTransform;
-        final ArrayList<Pair<SharedElementView, String>> oldSharedElements = currentCrumb - crumb == 1 ? getSharedElements(oldSharedElementsMap, sharedElementNames) : null;
+        final ArrayList<Pair<SharedElementView, String>> oldSharedElements = currentCrumb - crumb == 1 && sceneFragment.sharedElements != null ? getSharedElements(oldSharedElementsMap, sharedElementNames) : null;
         if (oldSharedElements != null && !oldSharedElements.isEmpty()) {
             sceneFragment.setEnterSharedElementCallback(new SharedElementCallback() {
                 @Override
                 public void onMapSharedElements(List<String> names, Map<String, View> elements) {
-                    for(int i = 0; i < sharedElementNames.size(); i++) {
+                    for(int i = 0; i < sharedElementNames.size() && i < names.size(); i++) {
                         String name = sharedElementNames.getString(i);
                         if (oldSharedElementsMap.containsKey(name)) {
                             SharedElementView oldSharedElement = oldSharedElementsMap.get(name);
