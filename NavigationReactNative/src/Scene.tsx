@@ -32,6 +32,10 @@ class Scene extends React.Component<SceneProps, SceneState> {
         if (!this.state.navigationEvent) {
             var fluentNavigator = new StateNavigator(stateNavigator, stateNavigator.historyManager);
             fluentNavigator.navigateLink(crumbs[crumb].url);
+            fluentNavigator.navigateLink = (url, historyAction, history, suspendNavigation, currentContext = fluentNavigator.stateContext) => {
+                if (this.state.peekNavigationEvent === this.props.navigationEvent)
+                    this.props.navigationEvent.stateNavigator.navigateLink(url, historyAction, history, suspendNavigation, currentContext);
+            };
             var {oldState, state, data, asyncData} = fluentNavigator.stateContext;
             var fluentNavigationEvent = {oldState, state, data, asyncData, stateNavigator: fluentNavigator, refetching: true, rscFetching: this.props.primeRefetch()} as any;
             React.startTransition(() => {
