@@ -20,6 +20,8 @@ using namespace facebook::react;
 - (instancetype)initWithFrame:(CGRect)frame
 {
     if (self = [super initWithFrame:frame]) {
+        static const auto defaultProps = std::make_shared<const NVSharedElementProps>();
+        _props = defaultProps;
     }
     return self;
 }
