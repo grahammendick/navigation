@@ -99,6 +99,7 @@ const NavigationHandler = ({stateNavigator, errorFallback, children}: {stateNavi
                             } finally {
                                 ignoreNavigate.current = false;
                             }
+                            if (stateNavigator.stateContext !== stateContext) return;
                         }
                         startTran(() => {
                             raiseNavigationEvent(stateContext, intercept, this.stateContext['rscCache']);

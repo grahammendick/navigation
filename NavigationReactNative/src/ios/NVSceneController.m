@@ -180,6 +180,13 @@
     return NO;
 }
 
+- (void)didMoveToParentViewController:(UIViewController *)parent
+{
+    [super didMoveToParentViewController:parent];
+    if (!parent)
+        _view.stacked = NO;
+}
+
 - (void)dealloc
 {
     [_view didPop];

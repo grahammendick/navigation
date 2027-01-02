@@ -59,6 +59,7 @@ typedef struct {
 
 @property (nonatomic, assign) BOOL hidesTabBar;
 @property (nonatomic, copy) NSNumber *crumb;
+@property (nonatomic, assign) BOOL stacked;
 - (void)didPop;
 
 @end

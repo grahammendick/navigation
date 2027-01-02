@@ -70,7 +70,6 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
     int nativeEventCount;
     int mostRecentEventCount;
     private boolean layoutRequested = false;
-    private boolean predictiveSharedElements = false;
     private final FragmentContainerView fragmentContainerView;
 
     public NavigationStackView(Context context) {
@@ -151,10 +150,8 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
                             ArrayList<Pair<SharedElementView, String>> sharedElements = fragment != null ? getOldSharedElements(crumb + 1, popCrumb, fragment) : null;
                             SceneFragment prevFragment = (SceneFragment) fragmentManager.findFragmentByTag(keys.getString(popCrumb));
                             if (prevFragment != null && prevFragment.getScene() != null) {
-                                if (sharedElements != null) {
+                                if (sharedElements != null)
                                     prevFragment.getScene().sharedElementMotion = new SharedElementMotion(fragment, prevFragment, getSharedElementSet(fragment.getScene().sharedElementNames), containerTransform);
-                                    predictiveSharedElements = true;
-                                }
                             }
                             ReactContext reactContext = (ReactContext) getContext();
                             EventDispatcher eventDispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactContext, getId());
@@ -172,6 +169,9 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
         int currentCrumb = oldCrumb;
         if (crumb < currentCrumb) {
             FragmentManager fragmentManager = fragment.getChildFragmentManager();
+            Fragment top = fragmentManager.findFragmentById(fragmentContainerView.getId());
+            if (top != null)
+                fragmentManager.beginTransaction().show(top).commitNowAllowingStateLoss();
             SceneFragment fragment = (SceneFragment) fragmentManager.findFragmentByTag(oldKeys.getString(oldCrumb));
             ArrayList<Pair<SharedElementView, String>> sharedElements = fragment != null ? getOldSharedElements(currentCrumb, crumb, fragment) : null;
             SceneFragment prevFragment = (SceneFragment) fragmentManager.findFragmentByTag(keys.getString(crumb));
@@ -192,6 +192,9 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
         }
         if (crumb > currentCrumb) {
             final FragmentManager fragmentManager = fragment.getChildFragmentManager();
+            Fragment top = fragmentManager.findFragmentById(fragmentContainerView.getId());
+            if (top != null)
+                fragmentManager.beginTransaction().show(top).commitNowAllowingStateLoss();
             int enter = getAnimationResourceId(currentActivity, enterAnim);
             int exit = getAnimationResourceId(currentActivity, exitAnim);
             if (exit == 0 && exitAnim != null)
@@ -234,7 +237,7 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
                 boolean nonAnimatedPopEnter = (sharedElements != null || scene.exitTrans != null) && scene.enterTrans == null;
                 if (sharedElements == null)
                     fragmentTransaction.setCustomAnimations(!nonAnimatedEnter ? (enterAnimator != null ? 0 : enter) : 0, exitAnimator != null ? 0 : exit, !nonAnimatedPopEnter ? (scene.enterAnimator != null ? -1 : popEnter) : 0, scene.exitAnimator != null ? -1 : popExit);
-                SceneFragment fragment = new SceneFragment(scene, getSharedElementSet(sharedElementNames), containerTransform);
+                SceneFragment fragment = new SceneFragment(scene, sharedElements != null ? getSharedElementSet(sharedElementNames) : null, containerTransform);
                 fragment.setEnterTransition(enterTrans);
                 fragment.enterAnimator = !nonAnimatedEnter ? enterAnimator : null;
                 fragment.setReturnTransition(scene.exitTrans);
@@ -242,12 +245,8 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
                 if (oldCrumb != -1 && sharedElements == null)
                     fragmentTransaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN);
                 fragment.getLifecycle().addObserver((LifecycleEventObserver) (lifecycleOwner, event) -> {
-                    if (event == Lifecycle.Event.ON_RESUME) {
-                        int restCrumb = NavigationStackView.this.fragment.getChildFragmentManager().getBackStackEntryCount();
-                        if (predictiveSharedElements && Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) restCrumb--;
-                        onRest(restCrumb);
-                        predictiveSharedElements = false;
-                    }
+                    if (event == Lifecycle.Event.ON_RESUME)
+                        onRest(scene.crumb);
                 });
                 fragmentTransaction.replace(fragmentContainerView.getId(), fragment, key);
                 if (nextCrumb > 0) {
@@ -265,13 +264,18 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
             String key = keys.getString(crumb);
             SceneView scene = scenes.get(key);
             assert scene != null : "Scene is null";
-            scene.sharedElementNames = sharedElementNames;
-            scene.containerTransform = containerTransform;
+            if (!scene.stacked || keys.size() == oldKeys.size()) {
+                scene.sharedElementNames = sharedElementNames;
+                scene.containerTransform = containerTransform;
+            }
             if (scene.stacked) return;
             scene.stacked = true;
             int popEnter = getAnimationResourceId(currentActivity, scene.enterAnim);
             int popExit = getAnimationResourceId(currentActivity, scene.exitAnim);
             FragmentManager fragmentManager = fragment.getChildFragmentManager();
+            Fragment top = fragmentManager.findFragmentById(fragmentContainerView.getId());
+            if (top != null)
+                fragmentManager.beginTransaction().show(top).commitNowAllowingStateLoss();
             SceneFragment prevFragment = (SceneFragment) fragmentManager.findFragmentByTag(oldKeys.getString(oldCrumb));
             if (prevFragment != null) {
                 prevFragment.setExitTransition(exitTrans);
@@ -291,12 +295,8 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
             fragment.returnAnimator = scene.exitAnimator;
             fragmentTransaction.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN);
             fragment.getLifecycle().addObserver((LifecycleEventObserver) (lifecycleOwner, event) -> {
-                if (event == Lifecycle.Event.ON_RESUME) {
-                    int restCrumb = NavigationStackView.this.fragment.getChildFragmentManager().getBackStackEntryCount();
-                    if (predictiveSharedElements && Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) restCrumb--;
-                    onRest(restCrumb);
-                    predictiveSharedElements = false;
-                }
+                if (event == Lifecycle.Event.ON_RESUME)
+                    onRest(scene.crumb);
             });
             fragmentTransaction.replace(fragmentContainerView.getId(), fragment, key);
             if (crumb > 0) {
@@ -350,12 +350,12 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
         final HashMap<String, SharedElementView> oldSharedElementsMap = getSharedElementMap(sceneFragment.getScene());
         ReadableArray sharedElementNames = sceneFragment.getScene().sharedElementNames;
         boolean containerTransform = sceneFragment.getScene().containerTransform;
-        final ArrayList<Pair<SharedElementView, String>> oldSharedElements = currentCrumb - crumb == 1 ? getSharedElements(oldSharedElementsMap, sharedElementNames) : null;
+        final ArrayList<Pair<SharedElementView, String>> oldSharedElements = currentCrumb - crumb == 1 && sceneFragment.sharedElements != null ? getSharedElements(oldSharedElementsMap, sharedElementNames) : null;
         if (oldSharedElements != null && !oldSharedElements.isEmpty()) {
             sceneFragment.setEnterSharedElementCallback(new SharedElementCallback() {
                 @Override
                 public void onMapSharedElements(List<String> names, Map<String, View> elements) {
-                    for(int i = 0; i < sharedElementNames.size(); i++) {
+                    for(int i = 0; i < sharedElementNames.size() && i < names.size(); i++) {
                         String name = sharedElementNames.getString(i);
                         if (oldSharedElementsMap.containsKey(name)) {
                             SharedElementView oldSharedElement = oldSharedElementsMap.get(name);
@@ -473,9 +473,14 @@ public class NavigationStackView extends ViewGroup implements LifecycleEventList
     }
 
     void onRest(int crumb) {
+        int eventCount = 0;
+        if (nativeEventCount != mostRecentEventCount && crumb < oldCrumb) {
+            oldCrumb = crumb;
+            eventCount = nativeEventCount;
+        }
         ReactContext reactContext = (ReactContext) getContext();
         EventDispatcher eventDispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactContext, getId());
-        eventDispatcher.dispatchEvent(new NavigationStackView.RestEvent(getId(), crumb, crumb < keys.size() - 1 ? nativeEventCount : 0));
+        eventDispatcher.dispatchEvent(new NavigationStackView.RestEvent(getId(), crumb, eventCount));
     }
 
     @Override

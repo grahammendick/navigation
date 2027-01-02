@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 
 public class SceneFragment extends Fragment {
     private SceneView scene;
+    protected HashSet<String> sharedElements;
     protected AnimationPropParser.Animator enterAnimator;
     protected AnimationPropParser.Animator returnAnimator;
     protected AnimationPropParser.Animator exitAnimator;
@@ -42,6 +43,7 @@ public class SceneFragment extends Fragment {
     SceneFragment(SceneView scene, HashSet<String> sharedElements, boolean containerTransform) {
         super();
         this.scene = scene;
+        this.sharedElements = sharedElements;
         if (sharedElements != null )
             scene.sharedElementMotion = new SharedElementMotion(this, this, sharedElements, containerTransform);
     }

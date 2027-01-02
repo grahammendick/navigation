@@ -123,9 +123,9 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
                 resumeNavigationRef.current();
                 resumeNavigationRef.current = null;
             }
-        } else if (crumbs.length === nativeEvent.crumb) {
-            setRestNavigator(stateNavigator);
         }
+        if (crumbs.length === nativeEvent.crumb)
+            setRestNavigator(stateNavigator);
     }
     const sceneProps = ({key}: State) => firstLink ? allScenes[key].props : null;
     const returnOrCall = (item, ...args) => typeof item !== 'function' ? item : item(...args);
@@ -163,7 +163,8 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
         }
         if (crumbs.length === oldCrumbs.length) {
             enterAnim = unmountStyle(true, state, data, crumbs);
-            exitAnim = unmountStyle(false, oldState, oldData, oldCrumbs, state, data);
+            exitAnim = unmountStyle(false, oldState, oldData, oldCrumbs, state, data)
+                ?? (getSharedElement(oldState, oldData, oldCrumbs) || getSharedElements(oldState, oldData, oldCrumbs) ? {type: 'hold'} : null);
             sharedElements = getSharedElement(state, data, crumbs) || getSharedElements(state, data, crumbs);
         }
         const containerTransform = typeof sharedElements === 'string';
@@ -255,6 +256,7 @@ const NavigationStack = ({underlayColor: underlayColorStack = '#000', title, cus
                             onStartShouldSetResponderCapture={() => { makePrimary?.(); return false; }}
                             onClickCapture={makePrimary}>
                             <PopSync<{crumb: number, url: string, stateKey: string}>
+                                restKey={restNavigator}
                                 data={crumbs.concat(nextCrumb || []).map(({url, state: {key: stateKey}}, crumb) => ({crumb, url, stateKey}))}
                                 getKey={({crumb}) => keys[crumb]}>
                                 {(scenes, popNative) => scenes.map(({key, data: {crumb, url, stateKey}}) => (
